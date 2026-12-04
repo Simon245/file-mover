@@ -100,4 +100,4 @@ Record the date, version and result of each run at the bottom.
 
 | Date | Version | Tester | Result | Notes |
 |------|---------|--------|--------|-------|
-|      |         |        |        |       |
+|   2026-12-04   |    0.3.0     |    Simon    |    Pass    |   Large Leftover sent to recycle bin. USB not tested.   |

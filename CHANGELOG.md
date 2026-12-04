@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 - The window (M3). The whole workflow now works through the app:
   - **Folder:** Browse… or type a path. Picking a folder scans it straight away. Unsafe or missing folders show the reason in red. The last folder is remembered.
@@ -20,7 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Cleanup confirmation** with tickable folders, file counts and sizes, and a list of folders that can't be cleaned and why.
   - **Large folders (over 1 GB)** in cleanup are listed separately and start unticked. If you tick one, a second prompt warns that Windows may delete it permanently without asking, and that Undo can't bring it back (D19).
   - The window won't close in the middle of a move, cleanup or undo.
-- ViewModel tests (47) on real temporary folders.
+- ViewModel tests (50) on real temporary folders, plus a test that creates every window to catch XAML errors.
 - `docs/manual-test-checklist.md` and `tools/New-TestFolder.ps1`, which creates a folder of fake videos for testing by hand.
 
 ### Changed

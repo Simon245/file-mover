@@ -89,9 +89,11 @@ Requirement IDs refer to [requirements.md](requirements.md).
 - [x] Error messages for unsafe or missing roots
 - [x] ViewModel tests for the screen logic (button enable/disable rules and state changes)
 - [x] Write `docs/manual-test-checklist.md`
-- [ ] Run the manual checklist by hand, including the real Recycle Bin
+- [x] Run the manual checklist by hand, including the real Recycle Bin
 
 **Done when:** the full workflow (pick → scan → preview → choose subtitles → move → summary → cleanup → undo) works by hand on a generated test folder.
+
+*Completed 2026-12-04 as v0.3.0, with 261 tests (211 Core, 50 App). The manual checklist passed, including the real Recycle Bin; a 1.1 GB folder also went to the Recycle Bin. USB drives are not tested yet.*
 
 ## M4 – v1.0 release
 
