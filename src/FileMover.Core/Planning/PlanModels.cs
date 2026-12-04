@@ -71,9 +71,10 @@ public sealed record PlanSummary(int ItemsToMove, long BytesToMove, int ItemsSki
 /// <summary>Everything that would happen. Building it changes nothing on disk (D6).</summary>
 public sealed class MovePlan
 {
-    public MovePlan(string rootPath, IReadOnlyList<PlanItem> items, IReadOnlyList<string> warnings)
+    public MovePlan(string rootPath, ClashRule clashRule, IReadOnlyList<PlanItem> items, IReadOnlyList<string> warnings)
     {
         RootPath = rootPath;
+        ClashRule = clashRule;
         Items = items;
         Warnings = warnings;
         Summary = new PlanSummary(
@@ -84,6 +85,9 @@ public sealed class MovePlan
     }
 
     public string RootPath { get; }
+
+    /// <summary>The clash rule used. It is applied again at move time (FR-MOVE-2).</summary>
+    public ClashRule ClashRule { get; }
 
     /// <summary>Videos (each followed by its subtitles) sorted by path, then excluded videos.</summary>
     public IReadOnlyList<PlanItem> Items { get; }

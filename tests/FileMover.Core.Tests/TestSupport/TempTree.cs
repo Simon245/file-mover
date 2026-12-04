@@ -2,25 +2,42 @@ using System.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using FileMover.Core.Storage;
 
 namespace FileMover.Core.Tests.TestSupport;
 
 /// <summary>
-/// A real folder tree in %TEMP% for one test (D5). Deleted on dispose.
+/// A real folder tree in %TEMP% for one test (D5), plus a separate app-data folder and fake Recycle Bin
+/// folder beside it. All deleted on dispose.
 /// Relative paths use backslashes, e.g. <c>"Movie\Subs\English.srt"</c>.
 /// </summary>
 internal sealed class TempTree : IDisposable
 {
-    private readonly List<string> _denied = [];
+    private readonly string _container;
+    private readonly List<(string Path, FileSystemAccessRule Rule)> _denied = [];
     private readonly List<string> _junctions = [];
 
     public TempTree()
     {
-        Root = Path.Combine(Path.GetTempPath(), "FileMoverTests", Guid.NewGuid().ToString("N"));
+        _container = Path.Combine(Path.GetTempPath(), "FileMoverTests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(_container, "Videos");
+        StorageFolder = Path.Combine(_container, "AppData");
+        RecycleBinFolder = Path.Combine(_container, "RecycleBin");
         Directory.CreateDirectory(Root);
     }
 
+    /// <summary>The root folder the app works on.</summary>
     public string Root { get; }
+
+    /// <summary>Stands in for %AppData%\FileMover.</summary>
+    public string StorageFolder { get; }
+
+    /// <summary>Where <see cref="FakeRecycleBin"/> puts recycled folders.</summary>
+    public string RecycleBinFolder { get; }
+
+    public AppStorage Storage(TimeProvider? clock = null) => new(StorageFolder, clock);
+
+    public FakeRecycleBin RecycleBin() => new(RecycleBinFolder);
 
     public string PathOf(string relativePath) => Path.Combine(Root, relativePath);
 
@@ -47,6 +64,10 @@ internal sealed class TempTree : IDisposable
         File.SetAttributes(path, File.GetAttributes(path) | attributes);
     }
 
+    /// <summary>Opens a file so no other program can move or delete it, until the stream is disposed.</summary>
+    public FileStream Lock(string relativePath) =>
+        new(PathOf(relativePath), FileMode.Open, FileAccess.Read, FileShare.None);
+
     /// <summary>Creates a directory junction (no admin rights needed).</summary>
     public void AddJunction(string linkRelativePath, string targetPath)
     {
@@ -69,16 +90,18 @@ internal sealed class TempTree : IDisposable
     }
 
     /// <summary>Stops the current user listing a folder's contents. Undone on dispose.</summary>
-    public void DenyListing(string relativePath)
+    public void DenyListing(string relativePath) =>
+        Deny(PathOf(relativePath), FileSystemRights.ListDirectory);
+
+    /// <summary>Stops the current user moving or deleting a file. Undone on dispose.</summary>
+    public void DenyDelete(string relativePath)
     {
-        var info = new DirectoryInfo(PathOf(relativePath));
-        var security = info.GetAccessControl();
-        security.AddAccessRule(DenyRule());
-        info.SetAccessControl(security);
-        _denied.Add(info.FullName);
+        var path = PathOf(relativePath);
+        Deny(path, FileSystemRights.Delete);
+        Deny(Path.GetDirectoryName(path)!, FileSystemRights.DeleteSubdirectoriesAndFiles);
     }
 
-    /// <summary>Every file and folder with size and content hash, to prove nothing changed.</summary>
+    /// <summary>Every file and folder with size and content hash, to prove what changed.</summary>
     public IReadOnlyDictionary<string, string> Snapshot()
     {
         var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 };
@@ -96,14 +119,24 @@ internal sealed class TempTree : IDisposable
 
     public void Dispose()
     {
-        foreach (var path in _denied)
+        foreach (var (path, rule) in Enumerable.Reverse(_denied))
         {
             try
             {
-                var info = new DirectoryInfo(path);
-                var security = info.GetAccessControl();
-                security.RemoveAccessRule(DenyRule());
-                info.SetAccessControl(security);
+                if (Directory.Exists(path))
+                {
+                    var info = new DirectoryInfo(path);
+                    var security = info.GetAccessControl();
+                    security.RemoveAccessRule(rule);
+                    info.SetAccessControl(security);
+                }
+                else if (File.Exists(path))
+                {
+                    var info = new FileInfo(path);
+                    var security = info.GetAccessControl();
+                    security.RemoveAccessRule(rule);
+                    info.SetAccessControl(security);
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -114,12 +147,12 @@ internal sealed class TempTree : IDisposable
         try
         {
             // Remove junctions first (non-recursive delete removes only the link) so nothing is followed.
-            foreach (var link in _junctions)
+            foreach (var link in _junctions.Where(Directory.Exists))
             {
                 Directory.Delete(link);
             }
 
-            Directory.Delete(Root, recursive: true);
+            Directory.Delete(_container, recursive: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -127,6 +160,24 @@ internal sealed class TempTree : IDisposable
         }
     }
 
-    private static FileSystemAccessRule DenyRule() =>
-        new(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+    private void Deny(string path, FileSystemRights rights)
+    {
+        var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, rights, AccessControlType.Deny);
+        if (Directory.Exists(path))
+        {
+            var info = new DirectoryInfo(path);
+            var security = info.GetAccessControl();
+            security.AddAccessRule(rule);
+            info.SetAccessControl(security);
+        }
+        else
+        {
+            var info = new FileInfo(path);
+            var security = info.GetAccessControl();
+            security.AddAccessRule(rule);
+            info.SetAccessControl(security);
+        }
+
+        _denied.Add((path, rule));
+    }
 }

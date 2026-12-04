@@ -59,19 +59,21 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 **Goal:** Core can safely carry out, reverse and clean up after a plan.
 
-- [ ] Running the plan: FR-MOVE-1 to FR-MOVE-3, FR-MOVE-5, FR-MOVE-6 (re-check at move time, locked files, cancel)
-- [ ] Subtitles follow their video: FR-SUB-6
-- [ ] Run records and undo: FR-UNDO-1 to FR-UNDO-3, including undo after cleanup
-- [ ] Cleanup planning: FR-CLEAN-1, FR-CLEAN-2, FR-CLEAN-5
-- [ ] `IRecycleBin` with the real and fake versions: FR-CLEAN-4
-- [ ] Settings storage: FR-SET-1 to FR-SET-3
-- [ ] Run logs and keeping only the latest 50: FR-SET-4
-- [ ] Performance check against NFR-5 with 10,000 generated files
+- [x] Running the plan: FR-MOVE-1 to FR-MOVE-3, FR-MOVE-5, FR-MOVE-6 (re-check at move time, locked files, cancel)
+- [x] Subtitles follow their video: FR-SUB-6
+- [x] Run records and undo: FR-UNDO-1 to FR-UNDO-3, including undo after cleanup
+- [x] Cleanup planning: FR-CLEAN-1, FR-CLEAN-2, FR-CLEAN-5
+- [x] `IRecycleBin` with the real and fake versions: FR-CLEAN-4
+- [x] Settings storage: FR-SET-1 to FR-SET-3
+- [x] Run logs and keeping only the latest 50: FR-SET-4
+- [x] Performance check against NFR-5 with 10,000 generated files (scan and plan take about 150 ms)
 
 **Done when:**
 - Tests show that no existing file is ever overwritten (NFR-1).
 - Tests show that undo puts the tree back as it was.
 - Tests show that cleanup only offers folders with no eligible videos left.
+
+*Completed 2026-12-04 as v0.2.0, with 200 tests.* The real `WindowsRecycleBin` is never called by automated tests (D7). Sending a folder to the real Recycle Bin must be checked by hand in the M3 manual checklist.
 
 ## M3 – The window
 

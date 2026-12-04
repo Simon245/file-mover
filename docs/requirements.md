@@ -107,6 +107,8 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 
 - **FR-MOVE-1** Moving only starts after the user presses **Move** on a preview.
 - **FR-MOVE-2** Each file is moved without overwriting. If, by the time of the move, the destination has appeared since the plan was made, the clash rule is applied again at that point.
+  - If this renames a video, its subtitles follow the new name.
+  - A `sub`+`idx` pair moves as a unit: if the second file fails, the first is moved back.
 - **FR-MOVE-3** Locked, in-use or permission-denied files are skipped with the reason recorded, and the run carries on.
 - **FR-MOVE-4** Progress shows the count, the total and the current file. The window stays responsive throughout.
 - **FR-MOVE-5** **Cancel** stops the run after the current file.
@@ -116,10 +118,14 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 ### 3.7 Run record and undo (FR-UNDO)
 
 - **FR-UNDO-1** Each run saves a record of every completed move (source and destination) in `%AppData%\FileMover\runs\`.
+  - Each move is written to the record as soon as it happens, so the record survives the app closing or crashing mid-run.
+  - The 50 most recent records are kept.
 - **FR-UNDO-2** **Undo last move** reverses the most recent run: each file is moved back to its original path.
   - Missing original folders are recreated, which means undo still works after cleanup.
-  - Files that changed or disappeared since the run, and original paths that are now occupied, are skipped and reported.
+  - Files that changed or disappeared since the run, and original paths that are now occupied, are skipped and reported. A file counts as "changed" if its size or last-modified time differs from when it was moved.
+  - Undo can't be cancelled. It is quick, and a half-undone run would be confusing.
 - **FR-UNDO-3** Undo is offered only for the most recent run, and only once. The undo itself is recorded in the log.
+  - A run that moved nothing still counts as the most recent run, so there is nothing to undo after it.
 
 ### 3.8 Cleanup (FR-CLEAN)
 
@@ -127,9 +133,13 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 - **FR-CLEAN-2** A subfolder is offered for cleanup only if nothing below it contains an eligible video. The offered folders are the highest such folders below the root.
   - Excluded videos (samples, files under the minimum size) don't count as eligible, so they don't stop a folder being offered.
   - **AC:** a folder that still holds a video that was skipped, failed or unticked is **not** offered.
-- **FR-CLEAN-3** The cleanup preview lists each folder with its file count and size. Folders can be unticked. Nothing is deleted until the user confirms.
+  - Because everything inside an offered folder is recycled, cleanup also looks inside hidden and system folders. A hidden video that would otherwise be eligible blocks its folder.
+  - A folder containing something that can't be checked (a folder that can't be read, or a link) is not offered. Neither is any folder above it.
+  - Hidden or system folders are never offered themselves.
+- **FR-CLEAN-3** The cleanup preview lists each folder with its file count and size, including hidden files. Folders can be unticked. Nothing is deleted until the user confirms.
+  - Just before recycling, each folder is checked again. If a video has appeared in it since the preview, it is skipped.
 - **FR-CLEAN-4** Folders are sent to the **Recycle Bin** and never permanently deleted.
-  - If the Recycle Bin isn't available (for example on a network drive), that folder is skipped and reported.
+  - The Recycle Bin is only trusted on local fixed drives. On network drives and removable drives (USB sticks, SD cards), which usually have no Recycle Bin, the folder is skipped and reported.
 - **FR-CLEAN-5** The root folder itself is never deleted.
 
 ### 3.9 Settings and logs (FR-SET)

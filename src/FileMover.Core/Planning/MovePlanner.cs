@@ -71,7 +71,7 @@ public static class MovePlanner
                 null));
         }
 
-        return new MovePlan(scan.RootPath, items, warnings);
+        return new MovePlan(scan.RootPath, clashRule, items, warnings);
     }
 
     private static Dictionary<string, List<SubtitleCandidate>> AssignSubtitles(
@@ -169,9 +169,7 @@ public static class MovePlanner
             for (var n = 1; ; n++)
             {
                 var renamed = fileNames
-                    .Select(name => Path.Combine(
-                        root,
-                        $"{Path.GetFileNameWithoutExtension(name)} ({n}){Path.GetExtension(name)}"))
+                    .Select(name => Path.Combine(root, NameResolver.Numbered(name, n)))
                     .ToList();
                 if (!renamed.Any(IsTaken))
                 {
