@@ -39,6 +39,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - the root of any drive (for example `C:\`)
   - the Windows folder
   - `Program Files`, `Program Files (x86)` and `ProgramData`
+  - any folder inside the Windows, Program Files or ProgramData folders
   - **AC:** picking `D:\` shows an error, and Scan stays disabled.
 - **FR-ROOT-3** If the root no longer exists or can't be read, the app says so instead of crashing.
 
@@ -48,7 +49,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 - **FR-SCAN-2** Files directly in the root are never moved.
   - **AC:** comparing paths is not affected by upper/lower case or a trailing slash.
 - **FR-SCAN-3** Hidden or system folders and files are skipped.
-- **FR-SCAN-4** Folder links (junctions and symbolic links) are not followed.
+- **FR-SCAN-4** Folder links (junctions and symbolic links) are not followed, and each one skipped is listed as a warning. Cloud placeholder files (for example OneDrive files that aren't downloaded) are not links and are scanned normally.
   - **AC:** a junction that points back to the root doesn't cause a loop, and nothing beyond it is listed.
 - **FR-SCAN-5** Folders that can't be read are skipped and listed as warnings. The rest of the scan carries on.
 - **FR-SCAN-6** The scan runs in the background, shows progress and can be cancelled.
@@ -78,7 +79,8 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 - **FR-SUB-4** Moved subtitles are renamed so that video players load them automatically:
   - one subtitle for the video → `<video name>.<ext>`, for example `Movie.srt`.
   - several chosen for the video → `<video name>.<original name>.<ext>`, for example `Movie.English.srt`.
-  - if the original name already starts with the video's name, it is kept unchanged.
+  - if the original name already starts with the video's name, it is kept unchanged, for example `Movie.en.srt`.
+  - if the video itself is renamed because of a clash, its subtitles follow the new name, for example `Movie (1).srt` or `Movie (1).en.srt`.
 - **FR-SUB-5** The subtitle prompt appears during the preview, before anything moves.
   - It lists each video that has an undecided choice, together with its candidate subtitles, which can be ticked or unticked.
   - The default is none ticked.
@@ -91,8 +93,8 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 - **FR-PLAN-1** Before anything is moved, the app builds a plan and shows it in full. For each item, the preview shows:
   - the source
   - the destination name
-  - the outcome, which is one of: *Move*, *Move (renamed)*, *Skip – duplicate*, *Skip – name clash*, or *Excluded*
-- **FR-PLAN-2** **Duplicates:** if a file with the same name already exists in the root *and* the two have the same size and identical content, the item is skipped as a duplicate.
+  - the outcome, which is one of: *Move*, *Move (renamed)*, *Skip – duplicate*, *Skip – name clash*, *Skip – video not moved* (a subtitle whose video stays, FR-SUB-6), or *Excluded*
+- **FR-PLAN-2** **Duplicates:** if a file with the same name already exists in the root *and* the two have the same size and identical content, the item is skipped as a duplicate. The same applies when an identical file with the same name is already being moved by an earlier item in the plan.
 - **FR-PLAN-3** **Name clashes:** a clash with a different file is handled by the clash setting:
   - **Rename** (the default) → use the lowest free `name (n).ext`.
   - **Skip** → don't move the file.

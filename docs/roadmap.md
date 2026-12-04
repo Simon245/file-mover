@@ -43,13 +43,15 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 **Goal:** Core can describe exactly what *would* happen, without touching anything.
 
-- [ ] A test helper that builds a folder tree in a temporary folder
-- [ ] Checking the root folder: FR-ROOT-2, FR-ROOT-3
-- [ ] Scanning: FR-SCAN-1 to FR-SCAN-6 (hidden and system items, junctions, unreadable folders, cancel)
-- [ ] Filtering: FR-FILT-1 to FR-FILT-4 (types, whole-word exclusions, sample folders, minimum size)
-- [ ] Subtitle discovery and matching: FR-SUB-1 to FR-SUB-3, FR-SUB-7, with ambiguous cases flagged for the prompt
-- [ ] Subtitle renaming rules: FR-SUB-4
-- [ ] Plan building: FR-PLAN-1 to FR-PLAN-4, FR-PLAN-6 (duplicates, rename and skip, clashes within the plan)
+- [x] A test helper that builds a folder tree in a temporary folder
+- [x] Checking the root folder: FR-ROOT-2, FR-ROOT-3
+- [x] Scanning: FR-SCAN-1 to FR-SCAN-6 (hidden and system items, junctions, unreadable folders, cancel)
+- [x] Filtering: FR-FILT-1 to FR-FILT-4 (types, whole-word exclusions, sample folders, minimum size)
+- [x] Subtitle discovery and matching: FR-SUB-1 to FR-SUB-3, FR-SUB-7, with ambiguous cases flagged for the prompt
+- [x] Subtitle renaming rules: FR-SUB-4
+- [x] Plan building: FR-PLAN-1 to FR-PLAN-4, FR-PLAN-6 (duplicates, rename and skip, clashes within the plan)
+
+*Completed 2026-12-04 as v0.1.0, with 140 tests.* FR-PLAN-5 (unticking items) is left for M3: the planner will take the unticked items as an input and rebuild the plan, so that numbering stays correct.
 
 **Done when:** every listed requirement has passing tests, and a scan-and-plan test leaves the folder tree byte-for-byte unchanged.
 
