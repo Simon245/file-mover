@@ -110,7 +110,7 @@ public sealed class MoveExecutorTests : IDisposable
     }
 
     [Fact]
-    public void Execute_LockedFile_FailsAndRunCarriesOn()
+    public void Execute_LockedFile_SkippedAndRunCarriesOn()
     {
         var locked = _tree.AddFile(@"A\Locked.mkv");
         _tree.AddFile(@"A\Locked.srt");
@@ -123,9 +123,9 @@ public sealed class MoveExecutorTests : IDisposable
             run = Execute(plan);
         }
 
-        var failed = ResultFor(run, "Locked.mkv");
-        Assert.Equal(ItemStatus.Failed, failed.Status);
-        Assert.Equal("The file is in use by another program", failed.Reason);
+        var skipped = ResultFor(run, "Locked.mkv");
+        Assert.Equal(ItemStatus.Skipped, skipped.Status);
+        Assert.Equal("It is open in another program, so it was left where it is", skipped.Reason);
         Assert.True(File.Exists(locked));
 
         var subtitle = ResultFor(run, "Locked.srt");
@@ -135,6 +135,71 @@ public sealed class MoveExecutorTests : IDisposable
 
         Assert.Equal(ItemStatus.Moved, ResultFor(run, "Free.mkv").Status);
         Assert.Equal(2, run.Problems.Count());
+    }
+
+    /// <summary>D21: a player or download tool can keep a file open while still letting Windows move it.</summary>
+    [Fact]
+    public void Execute_FileOpenButMovable_IsLeftAlone()
+    {
+        var playing = _tree.AddFile(@"A\Playing.mkv");
+        _tree.AddFile(@"B\Free.mkv");
+        var plan = Workflow.Plan(_tree);
+
+        RunResult run;
+        using (new FileStream(playing, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            run = Execute(plan);
+        }
+
+        var result = ResultFor(run, "Playing.mkv");
+        Assert.Equal(ItemStatus.Skipped, result.Status);
+        Assert.Contains("open in another program", result.Reason, StringComparison.Ordinal);
+        Assert.True(File.Exists(playing));
+        Assert.Equal(ItemStatus.Moved, ResultFor(run, "Free.mkv").Status);
+    }
+
+    [Fact]
+    public void Execute_DownloadStillBeingWritten_IsLeftAlone()
+    {
+        var downloading = _tree.AddFile(@"A\Downloading.mkv");
+        var plan = Workflow.Plan(_tree);
+
+        RunResult run;
+        using (new FileStream(downloading, FileMode.Open, FileAccess.Write, FileShare.Read | FileShare.Delete))
+        {
+            run = Execute(plan);
+        }
+
+        Assert.Equal(ItemStatus.Skipped, Assert.Single(run.Items).Status);
+        Assert.True(File.Exists(downloading));
+    }
+
+    [Fact]
+    public void Execute_SubIdxPair_OneFileOpen_NeitherMoves()
+    {
+        _tree.AddFile(@"Movie\Movie.mkv");
+        var sub = _tree.AddFile(@"Movie\vob.sub");
+        var idx = _tree.AddFile(@"Movie\vob.idx");
+        var plan = Workflow.Plan(_tree);
+
+        RunResult run;
+        using (_tree.Lock(@"Movie\vob.idx"))
+        {
+            run = Execute(plan);
+        }
+
+        Assert.Equal(ItemStatus.Skipped, run.Items[1].Status);
+        Assert.Equal("'vob.idx' is open in another program, so it was left where it is", run.Items[1].Reason);
+        Assert.True(File.Exists(sub));
+        Assert.True(File.Exists(idx));
+    }
+
+    [Fact]
+    public void IsOpenInAnotherProgram_ClosedFile_IsFalse()
+    {
+        var path = _tree.AddFile(@"A\Closed.mkv");
+
+        Assert.False(MoveExecutor.IsOpenInAnotherProgram(path));
     }
 
     [Fact]
@@ -165,17 +230,19 @@ public sealed class MoveExecutorTests : IDisposable
     }
 
     [Fact]
-    public void Execute_SubIdxPair_SecondFileLocked_FirstIsPutBack()
+    public void Execute_SubIdxPair_SecondFileCantMove_FirstIsPutBack()
     {
         _tree.AddFile(@"Movie\Movie.mkv");
         var sub = _tree.AddFile(@"Movie\vob.sub");
         var idx = _tree.AddFile(@"Movie\vob.idx");
         var plan = Workflow.Plan(_tree);
 
+        // The open-file check (D21) would catch the lock before anything moves. Turn it off to simulate a file
+        // being locked in the moment between the check and the move, so the .idx move itself fails.
         RunResult run;
         using (_tree.Lock(@"Movie\vob.idx"))
         {
-            run = Execute(plan);
+            run = MoveExecutor.Execute(plan, _tree.Storage(), isOpenInAnotherProgram: _ => false);
         }
 
         Assert.Equal(ItemStatus.Failed, run.Items[1].Status);

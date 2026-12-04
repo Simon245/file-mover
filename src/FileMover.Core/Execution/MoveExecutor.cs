@@ -23,6 +23,17 @@ public static class MoveExecutor
         MovePlan plan,
         AppStorage storage,
         IProgress<MoveProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        Execute(plan, storage, IsOpenInAnotherProgram, progress, cancellationToken);
+
+    /// <param name="isOpenInAnotherProgram">
+    /// The open-file check (D21). Tests can replace it to simulate a file being locked just after the check.
+    /// </param>
+    internal static RunResult Execute(
+        MovePlan plan,
+        AppStorage storage,
+        Func<string, bool> isOpenInAnotherProgram,
+        IProgress<MoveProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -30,7 +41,7 @@ public static class MoveExecutor
 
         var startedAt = storage.Clock.GetLocalNow();
         using var journal = RunJournal.Start(storage, plan.RootPath);
-        var run = new Run(plan, journal);
+        var run = new Run(plan, journal, isOpenInAnotherProgram);
         var total = plan.Items.Count(i => i.WillMove);
         var completed = 0;
         var cancelled = false;
@@ -100,7 +111,30 @@ public static class MoveExecutor
         }
     }
 
-    private sealed class Run(MovePlan plan, RunJournal journal)
+    /// <summary>
+    /// True if another program has the file open in any way (D21). Opening it with no sharing fails if any other
+    /// handle is open, even one that would still allow the file to be moved.
+    /// </summary>
+    internal static bool IsOpenInAnotherProgram(string path)
+    {
+        try
+        {
+            using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return false;
+        }
+        catch (IOException ex) when (IsSharingViolation(ex))
+        {
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // Not an "open elsewhere" problem; the move itself will report it.
+        }
+    }
+
+    private static bool IsSharingViolation(IOException ex) => (ex.HResult & 0xFFFF) is 32 or 33;
+
+    private sealed class Run(MovePlan plan, RunJournal journal, Func<string, bool> isOpenInAnotherProgram)
     {
         // Video source path -> how its move went, so its subtitles can follow (FR-SUB-6).
         private readonly Dictionary<string, VideoOutcome> _videos = new(PathUtil.Comparer);
@@ -148,6 +182,13 @@ public static class MoveExecutor
             if (sources.FirstOrDefault(s => !File.Exists(s)) is { } missing)
             {
                 return Failed(item, $"'{Path.GetFileName(missing)}' no longer exists");
+            }
+
+            // D21: Windows lets some programs (players, download tools) keep a file open while it is moved.
+            // Leave such files alone, so a download that is still being written is never moved.
+            if (sources.FirstOrDefault(isOpenInAnotherProgram) is { } open)
+            {
+                return Skipped(item, OpenReason(item, open));
             }
 
             var renamedNow = false;
@@ -239,9 +280,14 @@ public static class MoveExecutor
         private static string Describe(Exception ex) => ex switch
         {
             UnauthorizedAccessException => "Access was denied",
-            IOException io when (io.HResult & 0xFFFF) is 32 or 33 => "The file is in use by another program",
+            IOException io when IsSharingViolation(io) => "The file is in use by another program",
             _ => ex.Message,
         };
+
+        private static string OpenReason(PlanItem item, string openFile) =>
+            item.Files.Count == 1
+                ? "It is open in another program, so it was left where it is"
+                : $"'{Path.GetFileName(openFile)}' is open in another program, so it was left where it is";
 
         private sealed record VideoOutcome(bool Moved, string PlannedBase, string? ActualBase);
     }
