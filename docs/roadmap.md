@@ -1,0 +1,127 @@
+# File Mover – Roadmap
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Last updated | 2026-12-04 |
+| Related | [requirements.md](requirements.md), [decisions.md](decisions.md) |
+
+Every milestone ends with `main` building cleanly, all tests passing and `CHANGELOG.md` updated.
+Requirement IDs refer to [requirements.md](requirements.md).
+
+## Overview
+
+| Milestone | Version | Theme |
+|---|---|---|
+| [M0](#m0--foundations) | – | Repository and project skeleton |
+| [M1](#m1--scan-and-plan) | 0.1.0 | Finding files and building the plan (no file changes) |
+| [M2](#m2--move-undo-cleanup) | 0.2.0 | Carrying out the plan safely |
+| [M3](#m3--the-window) | 0.3.0 | The WPF user interface |
+| [M4](#m4--v10-release) | 1.0.0 | Release, GitHub and CI |
+| [Backlog](#v2-backlog) | 2.x | Ideas for after v1 |
+
+---
+
+## M0 – Foundations
+
+**Goal:** an empty but correctly set up solution.
+
+- [ ] `git init`, `.gitignore` (the standard .NET one) and `.gitattributes`
+- [ ] `FileMover.sln` with `src/FileMover.Core`, `src/FileMover.App` and `tests/FileMover.Core.Tests`
+- [ ] `Directory.Build.props` with the build quality settings (D10), and `.editorconfig`
+- [ ] Add `CommunityToolkit.Mvvm` to the App project and xUnit to the test project
+- [ ] `README.md` (what it is, how to build and test), `CHANGELOG.md`
+- [ ] Commit the docs
+
+**Done when:**
+- `dotnet build` succeeds with no warnings.
+- `dotnet test` runs one placeholder test that passes.
+- `dotnet format --verify-no-changes` reports no problems.
+- The empty WPF window opens.
+
+## M1 – Scan and plan
+
+**Goal:** Core can describe exactly what *would* happen, without touching anything.
+
+- [ ] A test helper that builds a folder tree in a temporary folder
+- [ ] Checking the root folder: FR-ROOT-2, FR-ROOT-3
+- [ ] Scanning: FR-SCAN-1 to FR-SCAN-6 (hidden and system items, junctions, unreadable folders, cancel)
+- [ ] Filtering: FR-FILT-1 to FR-FILT-4 (types, whole-word exclusions, sample folders, minimum size)
+- [ ] Subtitle discovery and matching: FR-SUB-1 to FR-SUB-3, FR-SUB-7, with ambiguous cases flagged for the prompt
+- [ ] Subtitle renaming rules: FR-SUB-4
+- [ ] Plan building: FR-PLAN-1 to FR-PLAN-4, FR-PLAN-6 (duplicates, rename and skip, clashes within the plan)
+
+**Done when:** every listed requirement has passing tests, and a scan-and-plan test leaves the folder tree byte-for-byte unchanged.
+
+## M2 – Move, undo, cleanup
+
+**Goal:** Core can safely carry out, reverse and clean up after a plan.
+
+- [ ] Running the plan: FR-MOVE-1 to FR-MOVE-3, FR-MOVE-5, FR-MOVE-6 (re-check at move time, locked files, cancel)
+- [ ] Subtitles follow their video: FR-SUB-6
+- [ ] Run records and undo: FR-UNDO-1 to FR-UNDO-3, including undo after cleanup
+- [ ] Cleanup planning: FR-CLEAN-1, FR-CLEAN-2, FR-CLEAN-5
+- [ ] `IRecycleBin` with the real and fake versions: FR-CLEAN-4
+- [ ] Settings storage: FR-SET-1 to FR-SET-3
+- [ ] Run logs and keeping only the latest 50: FR-SET-4
+- [ ] Performance check against NFR-5 with 10,000 generated files
+
+**Done when:**
+- Tests show that no existing file is ever overwritten (NFR-1).
+- Tests show that undo puts the tree back as it was.
+- Tests show that cleanup only offers folders with no eligible videos left.
+
+## M3 – The window
+
+**Goal:** the whole workflow can be used through the window.
+
+- [ ] Main window layout: folder picker, settings panel, scan button
+- [ ] Preview list with outcome, reasons, item ticks and totals: FR-PLAN-1, FR-PLAN-5, FR-PLAN-6
+- [ ] Subtitle choice dialog: FR-SUB-5
+- [ ] Progress bar, Cancel and end-of-run summary: FR-MOVE-4 to FR-MOVE-6
+- [ ] Cleanup preview and confirmation: FR-CLEAN-3
+- [ ] Undo last move button
+- [ ] Load and save settings, and Restore defaults
+- [ ] Error messages for unsafe or missing roots
+- [ ] ViewModel tests for the screen logic (button enable/disable rules and state changes)
+- [ ] Write `docs/manual-test-checklist.md`
+
+**Done when:** the full workflow (pick → scan → preview → choose subtitles → move → summary → cleanup → undo) works by hand on a generated test folder.
+
+## M4 – v1.0 release
+
+**Goal:** a usable `.exe` that replaces the batch script.
+
+- [ ] Run the manual checklist on a **copy** of real video folders
+- [ ] Fix any problems found, and add a test for each one
+- [ ] Publish the self-contained single-file `.exe` (D13), and write the steps in the README
+- [ ] Create the GitHub repo and push, then add a GitHub Actions build-and-test workflow (D12)
+- [ ] Optionally, create GitHub milestones and issues from this roadmap
+- [ ] Tag `v1.0.0` and update the CHANGELOG
+
+**Done when:** v1.0.0 is tagged, CI is green on GitHub, and the app is in everyday use instead of the script.
+
+---
+
+## v2 backlog
+
+These are ideas only, not commitments. Each one should be reviewed against what you learn from using v1.
+
+### Planned: automatic renaming with FileBot (see D18)
+- [ ] Find FileBot (on the PATH or at a path set in settings) and check its version. The feature is hidden if FileBot isn't found.
+- [ ] Settings for the database (TheMovieDB, TheTVDB, …), the naming format and the language
+- [ ] Dry run (`--action test`), then read the results into proposed renames
+- [ ] Preview of the renames, with ticks, then run only the ticked renames
+- [ ] Add the renames to the run record, so that undo also reverses them
+- [ ] Tests that read captured FileBot output, plus tests against the real FileBot that only run when it is installed
+- [ ] Update NFR-6 (network use only through FileBot, and only when you choose to use it)
+
+### Other ideas
+
+- Drag a folder onto the window to choose it
+- Pass the folder path when launching the app (`FileMover.exe "D:\Videos"`)
+- An Explorer right-click menu option: "Consolidate videos here"
+- A recent-folders list
+- Dark theme
+- Optionally restore cleaned-up folders from the Recycle Bin when undoing
+- Watch a folder and consolidate it automatically

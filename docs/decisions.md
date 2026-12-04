@@ -1,0 +1,179 @@
+﻿# File Mover â€“ Decision Record
+
+Each entry notes what was decided and why, so that the reasoning survives later changes.
+New decisions are added at the bottom. A decision is never edited away: if it changes, a new
+entry *supersedes* it.
+
+**Status values:** *Accepted* means agreed. *Proposed* means it is awaiting review.
+
+---
+
+## D1 â€“ C# on .NET 10 (LTS)
+- **Status:** Accepted (2026-12-03)
+- **Context:** a personal Windows desktop tool. The developer preferred C#.
+- **Decision:** C# on .NET 10. .NET 10 is a long-term support (LTS) release, supported until November 2028.
+- **Alternatives:**
+  - Python with a GUI toolkit: weaker native Windows integration, and harder to ship as a single `.exe`.
+  - Electron: heavy for a small utility.
+- **Consequences:** the .NET 10 SDK is needed to build the app, but not to run the published `.exe` (D13).
+
+## D2 â€“ WPF for the user interface
+- **Status:** Accepted (2026-12-03)
+- **Decision:** use WPF.
+- **Alternatives:**
+  - WinForms: simpler, but dated and with weaker data binding.
+  - WinUI 3: modern, but heavier tooling and packaging, which is overkill here.
+- **Consequences:** VS Code has no WPF designer, so the window layout is written as XAML text. That is acceptable for a small window.
+
+## D3 â€“ MVVM with CommunityToolkit.Mvvm
+- **Status:** Accepted (2026-12-03)
+- **Decision:** windows bind to ViewModels, and the ViewModels hold the screen logic.
+  - The `CommunityToolkit.Mvvm` NuGet package supplies the repetitive parts (property-change notifications and commands).
+- **Consequences:**
+  - The screen logic can be tested without opening a window.
+  - The package is a reference inside the project only; nothing is installed globally.
+
+## D4 â€“ Separate Core, App and test projects
+- **Status:** Accepted (2026-12-03)
+- **Decision:**
+  - `src/FileMover.Core` holds all file logic and has no UI.
+  - `src/FileMover.App` is the WPF app.
+  - `tests/FileMover.Core.Tests` holds the tests.
+- **Why:** the part that touches real files must be testable automatically and in isolation.
+- **Consequences:** Core must not reference WPF. Progress and results reach the UI through `IProgress<T>` and returned result objects.
+
+## D5 â€“ Tests use xUnit and real temporary folders
+- **Status:** Accepted (2026-12-04)
+- **Decision:** use xUnit. File tests build a real folder tree in a temporary folder, run Core against it, check the result on disk, and then delete the temporary folder.
+- **Alternatives:** a fake in-memory file system (`System.IO.Abstractions`). It was rejected because it can't reproduce the behaviours that matter most here:
+  - hidden and system attributes
+  - junctions
+  - locked files
+  - case-insensitive paths
+- **Consequences:**
+  - Tests are slightly slower, but they are realistic.
+  - Some tests are Windows-only (junctions, file locks). That is acceptable for a Windows-only app.
+  - The Recycle Bin is the one exception and sits behind an interface (D7).
+
+## D6 â€“ Plan first, then execute
+- **Status:** Accepted (2026-12-04)
+- **Decision:** Core works in two separate steps:
+  1. `Scan` + `Plan` produce a read-only *plan*: every item with its source, destination and outcome. **This step never touches the disk.**
+  2. `Execute(plan)` carries the plan out, re-checking each destination at the moment of the move (FR-MOVE-2).
+- **Why:**
+  - The preview is the plan itself, so what you see is exactly what will happen.
+  - Planning rules (filters, clashes, subtitles) can be tested without moving anything.
+  - Undo and cleanup can work from the same records.
+
+## D7 â€“ Recycle Bin behind an interface
+- **Status:** Accepted (2026-12-04)
+- **Decision:**
+  - Cleanup calls an `IRecycleBin` interface.
+  - The real implementation uses .NET's built-in `Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(â€¦, RecycleOption.SendToRecycleBin)`.
+  - Tests use a fake implementation.
+- **Why:** tests must never fill the real Recycle Bin. Using the built-in API also avoids calling the Windows shell directly (P/Invoke).
+- **Consequences:** Core targets `net10.0-windows`. That is acceptable because the app is Windows-only.
+
+## D8 â€“ Settings, run records and logs as JSON and text in %AppData%
+- **Status:** Accepted (2026-12-04)
+- **Decision:**
+  - `%AppData%\FileMover\settings.json` holds the settings.
+  - `runs\<timestamp>.json` holds the run records used for undo.
+  - `logs\<timestamp>.log` holds readable logs.
+  - JSON is handled with `System.Text.Json`.
+- **Alternatives:**
+  - The registry: harder to inspect and back up.
+  - A file next to the `.exe`: may not be writable.
+- **Consequences:**
+  - No extra dependencies are needed.
+  - In tests, the location is passed in so that tests use a temporary folder.
+
+## D9 â€“ Duplicate detection by size, then content
+- **Status:** Accepted (2026-12-04)
+- **Decision:** a clash counts as a duplicate only if the two files are the same size *and* a byte-by-byte comparison is identical. The comparison stops at the first difference.
+- **Alternatives:** hashing both files. It was rejected because hashing always reads both files in full, while a direct comparison can stop early.
+- **Consequences:** comparing two large identical files is slow. It only happens on a name clash where the sizes match, which is rare.
+
+## D10 â€“ Build quality settings
+- **Status:** Accepted (2026-12-04)
+- **Decision:** a shared `Directory.Build.props` turns on:
+  - nullable reference types (the compiler's null-safety checks)
+  - implicit usings
+  - warnings as errors
+  - the latest analysers
+- `.editorconfig` defines the code style, and `dotnet format` checks it.
+
+## D11 â€“ Git workflow and versioning
+- **Status:** Accepted (2026-12-04)
+- **Decision:**
+  - `main` must always build and pass its tests.
+  - Each feature or milestone task gets its own branch, merged when finished.
+  - Versions follow Semantic Versioning, starting at 0.1.0.
+  - Changes are recorded in `CHANGELOG.md` in the "Keep a Changelog" format.
+  - Each release gets a git tag.
+
+## D12 â€“ GitHub and CI
+- **Status:** Accepted (2026-12-04)
+- **Decision:** when the repo is pushed to GitHub (planned for M4, but possible earlier), a GitHub Actions workflow will build and test on `windows-latest` for every push and pull request.
+
+## D13 â€“ Publish as a self-contained single file
+- **Status:** Accepted (2026-12-04)
+- **Decision:** `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`.
+- **Consequences:**
+  - The `.exe` is larger (roughly 70â€“150 MB), but it runs on any Windows x64 PC without .NET installed.
+  - There is no installer in v1.
+
+---
+
+## Added while writing the requirements (accepted 2026-12-04)
+
+## D14 â€“ Exclusion words match whole words, and folder names count too
+- **Status:** Accepted (2026-12-04)
+- **Decision:** see FR-FILT-2. An exclusion word must match a whole word in the file name, so `sample` doesn't exclude `Samples of Life.mkv`. A folder named `Sample` or `Samples` also excludes everything inside it.
+- **Why:**
+  - A plain "contains" match would exclude real films.
+  - Sample clips often sit in their own `Sample` folder.
+
+## D15 â€“ Cleanup ignores excluded videos
+- **Status:** Accepted (2026-12-04)
+- **Decision:** see FR-CLEAN-2. When deciding whether a folder can be cleaned up, only *eligible* videos count as "remaining". Excluded samples and files under the minimum size don't stop a folder being offered.
+- **Why:** otherwise, every release folder that contains a sample clip could never be cleaned up, which defeats the purpose of the feature. Sending folders to the Recycle Bin and the confirmation preview keep this safe.
+
+## D16 â€“ Undo still works after cleanup
+- **Status:** Accepted (2026-12-04)
+- **Decision:** see FR-UNDO-2. Undo recreates missing original folders and moves the videos and subtitles back.
+  - Any other files from cleaned-up folders stay in the Recycle Bin. You restore them by hand if needed.
+- **Why:** this keeps undo useful without the complexity of restoring things from the Recycle Bin automatically.
+
+## D17 â€“ Subtitle renaming and multi-video matching
+- **Status:** Accepted (2026-12-04)
+- **Decision:** see FR-SUB-3 and FR-SUB-4. Subtitles are renamed to match their video. In folders with several videos, subtitles are matched to videos by name prefix, and anything ambiguous goes to the prompt.
+- **Why:** players load subtitles automatically only when the names match. Generic names like `English.srt` would also clash once everything sits in the root folder.
+
+---
+
+## Proposed: awaiting review
+
+## D18 – v2: renaming through the FileBot command line
+- **Status:** Proposed (2026-12-04). This is for v2 and doesn't change v1.
+- **Context:** the developer wants files renamed automatically using FileBot, a separate commercial tool that has a command-line interface (CLI). FileBot 5.3.0 is installed on the development PC from the Microsoft Store.
+- **Decision:**
+  - File Mover runs `filebot -rename` as a separate process **after** the move. It never bundles FileBot or re-implements its matching.
+  - The feature is optional. It is only enabled when FileBot is found, either on the PATH or at a path set in settings.
+  - It keeps the plan-first approach (D6):
+    1. A dry run (`--action test`) produces proposed renames.
+    2. The renames are shown as a preview, where you can untick items.
+    3. Only the ticked files are then renamed for real.
+  - Existing files are never replaced. FileBot's `--conflict` option is never set to `replace` (NFR-1).
+  - Renames are added to File Mover's own run record, so that "Undo last move" also undoes them. FileBot's own undo (`-revert`) isn't relied on.
+  - Core reaches FileBot through an `IMediaRenamer` interface:
+    - Tests use a fake implementation, plus FileBot output captured from real runs.
+    - Tests that call the real FileBot only run when it is installed.
+- **Why:**
+  - FileBot does the hard part (looking up the online film and TV databases).
+  - Wrapping its CLI keeps File Mover small.
+  - The preview and undo keep the same safety guarantees as v1.
+- **Consequences:**
+  - NFR-6 ("no network calls") must be changed: File Mover itself still makes none, but FileBot looks things up online when this feature is used.
+  - FileBot needs its own paid licence, and its output format may change between versions. The version is checked on startup, and parsing is covered by tests.
+  - Subtitles that have already been renamed to match their video (D17) will be renamed consistently by FileBot along with it.
