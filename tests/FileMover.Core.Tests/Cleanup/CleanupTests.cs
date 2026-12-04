@@ -212,7 +212,7 @@ public sealed class CleanupTests : IDisposable
         var plan = PlanWithLargeFolder();
         var bin = _tree.RecycleBin();
 
-        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), largeFoldersConfirmed: true).Items);
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), consent: new CleanupConsent(LargeFolders: true)).Items);
 
         Assert.Equal(CleanupStatus.Recycled, item.Status);
         Assert.False(Directory.Exists(_tree.PathOf("Big")));
@@ -226,10 +226,109 @@ public sealed class CleanupTests : IDisposable
         var bin = _tree.RecycleBin();
         bin.Available = false;
 
-        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), largeFoldersConfirmed: true).Items);
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), consent: new CleanupConsent(LargeFolders: true)).Items);
 
         Assert.Equal(CleanupStatus.Skipped, item.Status);
         Assert.True(Directory.Exists(_tree.PathOf("Big")));
+    }
+
+    // ---- No Recycle Bin: permanent deletion only with consent (D22) ----
+
+    private static readonly CleanupConsent PermanentDeletion = new(PermanentDeletion: true);
+
+    private FakeRecycleBin NoRecycleBin()
+    {
+        var bin = _tree.RecycleBin();
+        bin.Available = false;
+        return bin;
+    }
+
+    [Fact]
+    public void Execute_NoRecycleBin_WithConsent_DeletesEverythingInside()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        _tree.AddFile(@"Old\Extras\poster.jpg");
+        _tree.AddFile(@"Old\hidden.txt");
+        _tree.SetAttributes(@"Old\hidden.txt", FileAttributes.Hidden);
+        _tree.AddFile(@"Old\readonly.txt");
+        _tree.SetAttributes(@"Old\readonly.txt", FileAttributes.ReadOnly);
+        _tree.AddFile("keep.mkv");
+        var plan = Plan();
+        var bin = NoRecycleBin();
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), PermanentDeletion).Items);
+
+        Assert.Equal(CleanupStatus.Deleted, item.Status);
+        Assert.False(Directory.Exists(_tree.PathOf("Old")));
+        Assert.Empty(bin.Recycled);
+        Assert.True(File.Exists(_tree.PathOf("keep.mkv")));
+        Assert.True(Directory.Exists(_tree.Root));
+    }
+
+    [Fact]
+    public void Execute_NoRecycleBin_WithConsent_StillRechecksFolder()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        var plan = Plan();
+        _tree.AddFile(@"Old\New Download.mkv");
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, NoRecycleBin(), _tree.Storage(), PermanentDeletion).Items);
+
+        Assert.Equal(CleanupStatus.Skipped, item.Status);
+        Assert.True(File.Exists(_tree.PathOf(@"Old\New Download.mkv")));
+    }
+
+    [Fact]
+    public void Execute_NoRecycleBin_WithConsent_LargeFolderNeedsNoSeparateConsent()
+    {
+        _tree.AddFile(@"Big\big.iso");
+        var plan = PlanWithLargeFolder();
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, NoRecycleBin(), _tree.Storage(), PermanentDeletion).Items);
+
+        Assert.Equal(CleanupStatus.Deleted, item.Status);
+    }
+
+    [Fact]
+    public void Execute_RecycleBinAvailable_PermanentConsentStillRecycles()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        var plan = Plan();
+        var bin = _tree.RecycleBin();
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), PermanentDeletion).Items);
+
+        Assert.Equal(CleanupStatus.Recycled, item.Status);
+        Assert.Single(bin.Recycled);
+    }
+
+    [Fact]
+    public void DeletePermanently_FolderContainingALink_DeletesNothing()
+    {
+        var outside = Path.Combine(_tree.StorageFolder, "Outside");
+        Directory.CreateDirectory(outside);
+        var precious = Path.Combine(outside, "precious.mkv");
+        File.WriteAllText(precious, "keep me");
+        _tree.AddFile(@"Old\info.nfo");
+        _tree.AddJunction(@"Old\Deeper\Link", outside);
+
+        var error = Assert.Throws<IOException>(() => CleanupExecutor.DeletePermanently(_tree.PathOf("Old")));
+
+        Assert.Contains("is a link", error.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(precious));
+        Assert.True(File.Exists(_tree.PathOf(@"Old\info.nfo")), "Nothing is deleted");
+    }
+
+    [Fact]
+    public void DeletePermanently_ReadOnlyFolderAndFiles_AreDeleted()
+    {
+        _tree.AddFile(@"Old\Sub\locked-down.nfo");
+        _tree.SetAttributes(@"Old\Sub\locked-down.nfo", FileAttributes.ReadOnly);
+        new DirectoryInfo(_tree.PathOf(@"Old\Sub")).Attributes |= FileAttributes.ReadOnly;
+
+        CleanupExecutor.DeletePermanently(_tree.PathOf("Old"));
+
+        Assert.False(Directory.Exists(_tree.PathOf("Old")));
     }
 
     [Fact]

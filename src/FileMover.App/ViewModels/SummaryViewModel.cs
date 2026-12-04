@@ -70,12 +70,24 @@ public sealed class SummaryViewModel
     public static SummaryViewModel ForCleanup(CleanupResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        var parts = new List<string> { $"Sent {Plural(result.Count(CleanupStatus.Recycled), "folder")} to the Recycle Bin." };
+        var recycled = result.Count(CleanupStatus.Recycled);
+        var deleted = result.Count(CleanupStatus.Deleted);
+        var parts = new List<string>();
+        if (recycled > 0 || deleted == 0)
+        {
+            parts.Add($"Sent {Plural(recycled, "folder")} to the Recycle Bin.");
+        }
+
+        if (deleted > 0)
+        {
+            parts.Add($"Deleted {Plural(deleted, "folder")} permanently.");
+        }
+
         AddCount(parts, result.Count(CleanupStatus.Skipped), "skipped");
         AddCount(parts, result.Count(CleanupStatus.Failed), "failed");
         AddCount(parts, result.Count(CleanupStatus.NotRun), "not done because you cancelled");
         var problems = result.Items
-            .Where(i => i.Status != CleanupStatus.Recycled)
+            .Where(i => i.Status is not (CleanupStatus.Recycled or CleanupStatus.Deleted))
             .Select(i => new SummaryLine(i.Folder.RelativePath, i.Status.ToString(), i.Reason))
             .ToList();
         return new SummaryViewModel(
@@ -83,7 +95,7 @@ public sealed class SummaryViewModel
             string.Join(" ", parts),
             problems,
             result.LogPath,
-            "Recycled folders can be restored from the Recycle Bin.");
+            recycled > 0 ? "Recycled folders can be restored from the Recycle Bin." : null);
     }
 
     private static void AddCount(List<string> parts, int count, string what)

@@ -90,7 +90,10 @@ Record the date, version and result of each run at the bottom.
   - [ ] **Leave it** recycles the others and keeps `Large Leftover`.
   - [ ] **Cancel cleanup** changes nothing.
   - [ ] **Yes, delete it** removes it. Check whether it went to the Recycle Bin or was deleted permanently.
-- [ ] On a USB stick (if available), cleanup skips the folders: the Recycle Bin isn't available there.
+- [ ] **Network drive (no Recycle Bin):** make a test folder on a network location and run a move there.
+  - [ ] With the option **Clean up permanently where there's no Recycle Bin** off, **Clean up folders…** first asks whether to continue. **Cancel** changes nothing.
+  - [ ] **Continue** shows the folder list with the red "deleted permanently" warning. **Delete N folders permanently** removes them, and they are not in the Recycle Bin.
+  - [ ] With the option on, the list appears straight away, with the same warning.
 
 ## 8. Settings file
 

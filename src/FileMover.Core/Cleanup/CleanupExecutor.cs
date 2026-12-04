@@ -5,9 +5,13 @@ namespace FileMover.Core.Cleanup;
 
 /// <summary>
 /// Sends the folders the user confirmed to the Recycle Bin (FR-CLEAN-3 to FR-CLEAN-5).
-/// Never deletes permanently: if the Recycle Bin isn't available, the folder is skipped.
-/// The one exception is a large folder (over 1 GB) that the user separately agreed Windows may delete
-/// permanently (D19); without that agreement, large folders are skipped.
+/// Deletes permanently only with the user's agreement (<see cref="CleanupConsent"/>):
+/// <list type="bullet">
+/// <item>Where there's no Recycle Bin (network or removable drives), folders are skipped unless the user agreed
+/// to permanent deletion (D22).</item>
+/// <item>Large folders (over 1 GB), which Windows may delete permanently instead of recycling, are skipped
+/// unless the user agreed to that (D19).</item>
+/// </list>
 /// </summary>
 public static class CleanupExecutor
 {
@@ -15,10 +19,7 @@ public static class CleanupExecutor
     /// <param name="confirmedFolders">The folders still ticked. Each must come from <paramref name="plan"/>.</param>
     /// <param name="recycleBin">The Recycle Bin (a fake in tests).</param>
     /// <param name="storage">Where the log is written.</param>
-    /// <param name="largeFoldersConfirmed">
-    /// True only if the user agreed that Windows may permanently delete the large folders among
-    /// <paramref name="confirmedFolders"/>. Otherwise those are skipped.
-    /// </param>
+    /// <param name="consent">What the user agreed to beyond the normal confirmation. Defaults to nothing.</param>
     /// <param name="progress">Reported after each folder.</param>
     /// <param name="cancellationToken">Stops after the current folder.</param>
     /// <exception cref="ArgumentException">A folder isn't in the plan.</exception>
@@ -27,7 +28,7 @@ public static class CleanupExecutor
         IEnumerable<CleanupFolder> confirmedFolders,
         IRecycleBin recycleBin,
         AppStorage storage,
-        bool largeFoldersConfirmed = false,
+        CleanupConsent? consent = null,
         IProgress<CleanupProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -48,6 +49,7 @@ public static class CleanupExecutor
             }
         }
 
+        consent ??= CleanupConsent.None;
         var results = new List<CleanupItemResult>();
         var cancelled = false;
         foreach (var folder in folders)
@@ -55,9 +57,7 @@ public static class CleanupExecutor
             cancelled |= cancellationToken.IsCancellationRequested;
             results.Add(cancelled
                 ? new CleanupItemResult(folder, CleanupStatus.NotRun, "Cleanup was cancelled before this folder")
-                : folder.IsLarge && !largeFoldersConfirmed
-                    ? new CleanupItemResult(folder, CleanupStatus.Skipped, "Over 1 GB and not confirmed, so it was not deleted")
-                    : Recycle(plan, folder, recycleBin));
+                : Clean(plan, folder, recycleBin, consent));
             if (!cancelled)
             {
                 progress?.Report(new CleanupProgress(results.Count, folders.Count, folder.FullPath));
@@ -68,7 +68,7 @@ public static class CleanupExecutor
         return new CleanupResult { Items = results, LogPath = logPath };
     }
 
-    private static CleanupItemResult Recycle(CleanupPlan plan, CleanupFolder folder, IRecycleBin recycleBin)
+    private static CleanupItemResult Clean(CleanupPlan plan, CleanupFolder folder, IRecycleBin recycleBin, CleanupConsent consent)
     {
         if (!Directory.Exists(folder.FullPath))
         {
@@ -84,7 +84,25 @@ public static class CleanupExecutor
 
         if (!recycleBin.IsAvailableFor(folder.FullPath))
         {
-            return new CleanupItemResult(folder, CleanupStatus.Skipped, "The Recycle Bin isn't available on this drive, so it was not deleted");
+            if (!consent.PermanentDeletion)
+            {
+                return new CleanupItemResult(folder, CleanupStatus.Skipped, "The Recycle Bin isn't available on this drive, so it was not deleted");
+            }
+
+            try
+            {
+                DeletePermanently(folder.FullPath);
+                return new CleanupItemResult(folder, CleanupStatus.Deleted, null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return new CleanupItemResult(folder, CleanupStatus.Failed, ex.Message);
+            }
+        }
+
+        if (folder.IsLarge && !consent.LargeFolders)
+        {
+            return new CleanupItemResult(folder, CleanupStatus.Skipped, "Over 1 GB and not confirmed, so it was not deleted");
         }
 
         try
@@ -95,6 +113,47 @@ public static class CleanupExecutor
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             return new CleanupItemResult(folder, CleanupStatus.Failed, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Deletes a folder and everything in it, for drives with no Recycle Bin (D22).
+    /// First walks the whole folder: if anything inside is a link (junction or symbolic link), nothing is deleted.
+    /// The cleanup preview and re-check never offer such a folder anyway; this is a second safety net.
+    /// Read-only attributes are cleared during the walk, since they would stop the delete part-way.
+    /// </summary>
+    /// <exception cref="IOException">The folder contains a link, or couldn't be deleted.</exception>
+    internal static void DeletePermanently(string folderPath)
+    {
+        var folder = new DirectoryInfo(folderPath);
+        if (folder.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            throw new IOException($"'{folderPath}' is a link, so it was not deleted.");
+        }
+
+        PrepareForDelete(folder);
+        Directory.Delete(folderPath, recursive: true);
+    }
+
+    private static void PrepareForDelete(DirectoryInfo folder)
+    {
+        var oneLevel = new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = 0, IgnoreInaccessible = false };
+        foreach (var entry in folder.EnumerateFileSystemInfos("*", oneLevel))
+        {
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                throw new IOException($"'{entry.FullName}' is a link, so nothing was deleted.");
+            }
+
+            if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
+            {
+                entry.Attributes &= ~FileAttributes.ReadOnly;
+            }
+
+            if (entry is DirectoryInfo subfolder)
+            {
+                PrepareForDelete(subfolder);
+            }
         }
     }
 

@@ -23,6 +23,12 @@ public sealed record AppSettings
 
     public ClashRule ClashRule { get; init; } = ClashRule.Rename;
 
+    /// <summary>
+    /// Clean up without asking first where there's no Recycle Bin (network and removable drives), deleting
+    /// permanently (D22). When false, the user is asked each time.
+    /// </summary>
+    public bool DeleteWhereNoRecycleBin { get; init; }
+
     /// <summary>All settings back to default, except the last folder (FR-SET-3).</summary>
     public AppSettings WithDefaultsRestored() => Default with { LastRootFolder = LastRootFolder };
 

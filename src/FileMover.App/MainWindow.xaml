@@ -55,6 +55,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Label Content="_Video types" Target="{Binding ElementName=TypesBox}" Padding="0,0,8,0" VerticalAlignment="Center" />
@@ -84,7 +85,12 @@
                             Command="{Binding DataContext.RestoreDefaultsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="3" Grid.ColumnSpan="5" Margin="0,4,0,0" Style="{StaticResource ErrorText}"
+                <CheckBox Grid.Row="3" Grid.ColumnSpan="5" Margin="0,8,0,0"
+                          Content="Clean up _permanently where there's no Recycle Bin (network drives, USB sticks), without asking first"
+                          IsChecked="{Binding DeleteWhereNoRecycleBin}"
+                          ToolTip="Off: File Mover asks each time before deleting there. Deleted folders can't be restored or undone." />
+
+                <TextBlock Grid.Row="4" Grid.ColumnSpan="5" Margin="0,4,0,0" Style="{StaticResource ErrorText}"
                            Text="{Binding Error}" Visibility="{Binding Error, Converter={StaticResource NotNullToVisibility}}" />
             </Grid>
         </Expander>

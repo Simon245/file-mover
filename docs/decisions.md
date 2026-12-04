@@ -181,6 +181,21 @@ entry *supersedes* it.
   - The check is quick: it opens and closes the file without reading it.
   - There is a tiny gap between the check and the move. A file locked in that moment still fails safely, as before (FR-MOVE-3, sub+idx rollback).
 
+## D22 – Permanent cleanup where there's no Recycle Bin
+- **Status:** Accepted (2026-12-04)
+- **Context:** the developer always runs File Mover on a network location. Network drives have no Recycle Bin, so cleanup skipped every folder (FR-CLEAN-4).
+- **Decision:** see FR-CLEAN-4.
+  - Where there's no Recycle Bin, cleanup deletes permanently, but only with consent. Either:
+    - the user answers a warning question each time (the default; **Cancel** is the default button), or
+    - the user turns on the saved option **Clean up permanently where there's no Recycle Bin**.
+  - The cleanup list and its button always say "permanently".
+  - In Core, `CleanupExecutor` deletes permanently only when given `CleanupConsent(PermanentDeletion: true)`, and only where the Recycle Bin isn't available. Where a Recycle Bin exists, it always recycles.
+  - `DeletePermanently` first walks the whole folder: if anything inside is a link (a junction or symbolic link), it deletes nothing. It also clears read-only attributes, so a delete doesn't stop half-way.
+- **Why:**
+  - The user asked for it, for their everyday setup.
+  - The default stays the cautious one.
+  - The safety checks that remain (the re-check before deleting, and never following links) keep permanent deletion limited to the leftover folders shown in the preview.
+
 ---
 
 ## Proposed: awaiting review

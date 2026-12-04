@@ -600,6 +600,111 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Empty(_bin.Recycled);
     }
 
+    // ---- No Recycle Bin, e.g. a network drive (D22) ----
+
+    [Fact]
+    public async Task NoRecycleBin_OptionOff_AsksFirst_CancelChangesNothing()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        _bin.Available = false;
+        await OpenAsync();
+        _dialogs.Answer(0); // "Cancel"
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        var question = Assert.Single(_dialogs.Messages);
+        Assert.Equal("No Recycle Bin", question.Title);
+        Assert.Contains("deleted permanently", question.Message, StringComparison.Ordinal);
+        Assert.Contains("Undo can't bring them back", question.Message, StringComparison.Ordinal);
+        Assert.Equal("Cancel", question.Buttons[0]); // The safe choice is the default.
+        Assert.Null(_dialogs.LastCleanup); // The folder list was never shown.
+        Assert.True(Directory.Exists(_tree.PathOf("Old")));
+    }
+
+    [Fact]
+    public async Task NoRecycleBin_OptionOff_Continue_DeletesPermanently()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        _tree.AddFile("keep.mkv");
+        _bin.Available = false;
+        await OpenAsync();
+        _dialogs.Answer(1); // "Continue"
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        var cleanup = _dialogs.LastCleanup!;
+        Assert.True(cleanup.DeletesPermanently);
+        Assert.Equal("Delete 1 folder permanently", cleanup.ConfirmText);
+        Assert.False(Directory.Exists(_tree.PathOf("Old")));
+        Assert.Empty(_bin.Recycled);
+        Assert.True(File.Exists(_tree.PathOf("keep.mkv")));
+        var summary = _dialogs.Summaries[^1];
+        Assert.Equal("Deleted 1 folder permanently.", summary.Headline);
+        Assert.Null(summary.Note);
+    }
+
+    [Fact]
+    public async Task NoRecycleBin_OptionOn_NoExtraQuestion()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        _bin.Available = false;
+        await OpenAsync();
+        _vm.Options.DeleteWhereNoRecycleBin = true;
+        await _vm.ScanCompletion;
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        Assert.Empty(_dialogs.Messages);
+        Assert.True(_dialogs.LastCleanup!.DeletesPermanently);
+        Assert.False(Directory.Exists(_tree.PathOf("Old")));
+    }
+
+    [Fact]
+    public async Task NoRecycleBin_OptionOn_CleanupDialogCancelled_ChangesNothing()
+    {
+        _tree.AddFile(@"Old\info.nfo");
+        _bin.Available = false;
+        await OpenAsync();
+        _vm.Options.DeleteWhereNoRecycleBin = true;
+        await _vm.ScanCompletion;
+        _dialogs.OnConfirmCleanup = _ => false;
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        Assert.True(Directory.Exists(_tree.PathOf("Old")));
+    }
+
+    [Fact]
+    public async Task NoRecycleBin_LargeFolder_ListedWithOthersAndTicked_NoLargeFolderQuestion()
+    {
+        AddLargeAndSmallLeftovers();
+        _bin.Available = false;
+        await OpenAsync();
+        _vm.Options.DeleteWhereNoRecycleBin = true;
+        await _vm.ScanCompletion;
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        var cleanup = _dialogs.LastCleanup!;
+        Assert.Empty(cleanup.LargeFolders);
+        Assert.All(cleanup.Folders, f => Assert.True(f.IsChecked));
+        Assert.Empty(_dialogs.Messages);
+        Assert.False(Directory.Exists(_tree.PathOf("Big")));
+        Assert.False(Directory.Exists(_tree.PathOf("Small")));
+    }
+
+    [Fact]
+    public async Task NoRecycleBin_Option_IsSavedAndSummarised()
+    {
+        await OpenAsync();
+
+        _vm.Options.DeleteWhereNoRecycleBin = true;
+        await _vm.ScanCompletion;
+
+        Assert.True(SavedSettings().DeleteWhereNoRecycleBin);
+        Assert.EndsWith("no Recycle Bin: delete", _vm.Options.Summary, StringComparison.Ordinal);
+    }
+
     // ---- Options (FR-FILT, FR-SET) ----
 
     [Fact]
