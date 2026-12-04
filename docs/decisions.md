@@ -172,6 +172,15 @@ entry *supersedes* it.
 - **Decision:** see FR-UNDO-3. The run record is still created before the first move, so a failure to write it stops the run before any file is touched. If nothing moved, the record is deleted at the end; the log is kept. `RunHistory` also passes over any record that has no moves, such as one left by a crash before the first move.
 - **Why:** a run where everything was skipped shouldn't take away the ability to undo the previous real run.
 
+## D21 – Files open in another program are left alone
+- **Status:** Accepted (2026-12-04)
+- **Context:** moving a file within the same drive is a rename. Windows allows it even while another program has the file open, if that program allows it. Most video players do, and so do some download tools, so a half-downloaded file could be moved.
+- **Decision:** see FR-MOVE-3. Just before moving each file, `MoveExecutor` tries to open it with no sharing. If that fails because another program has it open, the item is skipped, with the reason given. If it fails for any other reason, the move goes ahead and reports its own error.
+- **Why:**
+  - It's safer to leave a file that's in use than to move it from under the program using it.
+  - The check is quick: it opens and closes the file without reading it.
+  - There is a tiny gap between the check and the move. A file locked in that moment still fails safely, as before (FR-MOVE-3, sub+idx rollback).
+
 ---
 
 ## Proposed: awaiting review

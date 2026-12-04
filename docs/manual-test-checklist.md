@@ -64,8 +64,8 @@ Record the date, version and result of each run at the bottom.
   ```powershell
   $lock = [IO.File]::Open("$env:USERPROFILE\Desktop\FileMoverTest\Show\Season 1\Show.S01E01.mkv", 'Open', 'Read', 'None')
   ```
-  Then click **Move**. That file is reported as "in use by another program", and the rest still move. Afterwards, run `$lock.Close()` to release it.
-  - Note: a video that is just *playing* is usually **not** locked. Most players allow the file to be renamed or moved while they read it, and a move on the same drive doesn't touch the file's data, so the move succeeds and playback carries on. That's expected.
+  Then click **Move**. That file is skipped as "open in another program", and the rest still move. Afterwards, run `$lock.Close()` to release it.
+- [ ] **Playing video:** play a video from a subfolder in your usual player, then click **Move**. It is skipped as "open in another program" and keeps playing.
 - [ ] **Cancel:** with many files, Cancel stops after the current file, and the summary says what wasn't moved.
 - [ ] Closing the window during a move asks you to wait.
 

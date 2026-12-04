@@ -349,22 +349,25 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Move_FileLocked_IsReportedInSummary()
+    public async Task Move_FileOpenInAnotherProgram_IsReportedInSummary()
     {
-        _tree.AddFile(@"A\Locked.mkv");
+        var playing = _tree.AddFile(@"A\Playing.mkv");
         _tree.AddFile(@"B\Free.mkv");
         await OpenAsync();
 
-        using (_tree.Lock(@"A\Locked.mkv"))
+        // Opened the way a video player does: Windows would allow a move, but File Mover leaves it (D21).
+        using (new FileStream(playing, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         {
             await _vm.MoveCommand.ExecuteAsync(null);
         }
 
         var summary = Assert.Single(_dialogs.Summaries);
-        Assert.Contains("1 failed", summary.Headline, StringComparison.Ordinal);
+        Assert.Equal("Moved 1 file. 1 skipped.", summary.Headline);
         var problem = Assert.Single(summary.Problems);
-        Assert.Equal(@"A\Locked.mkv", problem.Name);
-        Assert.Equal("The file is in use by another program", problem.Reason);
+        Assert.Equal(@"A\Playing.mkv", problem.Name);
+        Assert.Equal("Skipped", problem.Status);
+        Assert.Equal("It is open in another program, so it was left where it is", problem.Reason);
+        Assert.True(File.Exists(playing));
     }
 
     [Fact]

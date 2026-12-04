@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Files open in another program (a playing video, a download still being written) are now skipped and left where they are, even when Windows would allow the move (D21). Locked files are now reported as *Skipped* instead of *Failed*.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

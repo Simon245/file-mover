@@ -113,6 +113,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - If this renames a video, its subtitles follow the new name.
   - A `sub`+`idx` pair moves as a unit: if the second file fails, the first is moved back.
 - **FR-MOVE-3** Locked, in-use or permission-denied files are skipped with the reason recorded, and the run carries on.
+  - **Open files (D21):** just before each file is moved, it is checked. If another program has it open in any way, it is skipped ("open in another program") and left where it is, even if Windows would allow the move. This covers a video that is playing and a download that is still being written. For a `sub`+`idx` pair, neither file moves if either is open.
 - **FR-MOVE-4** Progress shows the count, the total and the current file. The window stays responsive throughout.
 - **FR-MOVE-5** **Cancel** stops the run after the current file.
   - **AC:** every file ends up either fully moved or untouched. A half-moved file is never left behind.
