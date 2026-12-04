@@ -36,7 +36,8 @@ public sealed record MoveProgress(int Completed, int Total, string CurrentFile);
 /// <summary>The end-of-run summary (FR-MOVE-6).</summary>
 public sealed class RunResult
 {
-    public required string RunId { get; init; }
+    /// <summary>The run record's id, or null if nothing moved (then no record is kept and Undo still offers the previous run).</summary>
+    public required string? RunId { get; init; }
 
     public required string RootPath { get; init; }
 

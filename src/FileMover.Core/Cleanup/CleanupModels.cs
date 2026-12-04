@@ -7,7 +7,17 @@ namespace FileMover.Core.Cleanup;
 /// <param name="RelativePath">Relative to the root.</param>
 /// <param name="FileCount">Files inside, at any depth, including hidden ones.</param>
 /// <param name="SizeBytes">Total size of those files.</param>
-public sealed record CleanupFolder(string FullPath, string RelativePath, int FileCount, long SizeBytes);
+public sealed record CleanupFolder(string FullPath, string RelativePath, int FileCount, long SizeBytes)
+{
+    /// <summary>Folders larger than this may be too big for the Recycle Bin (D19).</summary>
+    public const long LargeFolderBytes = 1024L * 1024 * 1024;
+
+    /// <summary>
+    /// Windows may permanently delete a folder this size, without asking, instead of recycling it.
+    /// It is only cleaned up if the user confirms that separately (D19).
+    /// </summary>
+    public bool IsLarge => SizeBytes > LargeFolderBytes;
+}
 
 /// <summary>The folders that can be sent to the Recycle Bin. Building it changes nothing.</summary>
 public sealed class CleanupPlan

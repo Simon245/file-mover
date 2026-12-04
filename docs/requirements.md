@@ -93,7 +93,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 - **FR-PLAN-1** Before anything is moved, the app builds a plan and shows it in full. For each item, the preview shows:
   - the source
   - the destination name
-  - the outcome, which is one of: *Move*, *Move (renamed)*, *Skip – duplicate*, *Skip – name clash*, *Skip – video not moved* (a subtitle whose video stays, FR-SUB-6), or *Excluded*
+  - the outcome, which is one of: *Move*, *Move (renamed)*, *Skip – duplicate*, *Skip – name clash*, *Skip – video not moved* (a subtitle whose video stays, FR-SUB-6), *Skip – unticked* (FR-PLAN-5), or *Excluded*
 - **FR-PLAN-2** **Duplicates:** if a file with the same name already exists in the root *and* the two have the same size and identical content, the item is skipped as a duplicate. The same applies when an identical file with the same name is already being moved by an earlier item in the plan.
 - **FR-PLAN-3** **Name clashes:** a clash with a different file is handled by the clash setting:
   - **Rename** (the default) → use the lowest free `name (n).ext`.
@@ -101,6 +101,9 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - **AC:** existing files are never overwritten, under any setting.
 - **FR-PLAN-4** Clashes *within the plan* are handled too. For example, if two subfolders both contain `movie.mkv`, they get `movie.mkv` and `movie (1).mkv`.
 - **FR-PLAN-5** The user can untick individual items in the preview to leave them where they are.
+  - Only videos have a tick box. A subtitle follows its video, so unticking a video leaves its subtitles too (*Skip – video not moved*).
+  - The plan is rebuilt after each change, so an unticked video no longer holds a name and others aren't renamed because of it.
+  - Ticks are kept when the folder is scanned again, and cleared when a different folder is chosen.
 - **FR-PLAN-6** The preview shows totals: number of files to move, total size, and how many are skipped or excluded.
 
 ### 3.6 Moving (FR-MOVE)
@@ -125,7 +128,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - Files that changed or disappeared since the run, and original paths that are now occupied, are skipped and reported. A file counts as "changed" if its size or last-modified time differs from when it was moved.
   - Undo can't be cancelled. It is quick, and a half-undone run would be confusing.
 - **FR-UNDO-3** Undo is offered only for the most recent run, and only once. The undo itself is recorded in the log.
-  - A run that moved nothing still counts as the most recent run, so there is nothing to undo after it.
+  - A run that moved nothing is logged but not recorded, so **Undo** still offers the previous run that did move something. The Undo button shows that run's date and time.
 
 ### 3.8 Cleanup (FR-CLEAN)
 
@@ -140,6 +143,11 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - Just before recycling, each folder is checked again. If a video has appeared in it since the preview, it is skipped.
 - **FR-CLEAN-4** Folders are sent to the **Recycle Bin** and never permanently deleted.
   - The Recycle Bin is only trusted on local fixed drives. On network drives and removable drives (USB sticks, SD cards), which usually have no Recycle Bin, the folder is skipped and reported.
+  - **Large folders (D19):** a folder over 1 GB may be too big for the Recycle Bin, and Windows may then delete it permanently without asking. Such folders are listed separately and start unticked. If the user ticks one, a second prompt explains:
+    - Windows may delete it permanently, without asking.
+    - A permanently deleted folder can't be restored from the Recycle Bin, and Undo can't bring it back.
+
+    The prompt offers **Leave them** (the default: large folders are skipped and the rest are recycled), **Yes, delete them**, or **Cancel cleanup**. If the user doesn't confirm, large folders are never touched.
 - **FR-CLEAN-5** The root folder itself is never deleted.
 
 ### 3.9 Settings and logs (FR-SET)
@@ -157,7 +165,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
 
 ## 4. Non-functional requirements (NFR)
 
-- **NFR-1 Safety:** the app never overwrites a file and never permanently deletes one.
+- **NFR-1 Safety:** the app never overwrites a file and never permanently deletes one. The only exception is a large folder in cleanup that the user has separately agreed Windows may delete permanently (FR-CLEAN-4, D19).
 - **NFR-2 Platform:** Windows 10 (1809 or later) or Windows 11, x64.
 - **NFR-3 Long paths:** paths longer than 260 characters work.
 - **NFR-4 Responsiveness:** the window never freezes. Scanning, planning, moving and cleanup all run in the background.

@@ -14,16 +14,22 @@ public static class MovePlanner
     /// <param name="subtitleSelections">
     /// Subtitles the user ticked in the prompt. Each must be one of the options in <see cref="ScanResult.SubtitleChoices"/>.
     /// </param>
+    /// <param name="untickedVideos">
+    /// Full paths of videos the user unticked (FR-PLAN-5). They stay where they are, with their subtitles,
+    /// and don't take a name in the root. Paths that aren't in the scan are ignored.
+    /// </param>
     /// <param name="cancellationToken">Cancels duplicate checking on large files.</param>
     /// <exception cref="ArgumentException">A selection doesn't match any offered choice.</exception>
     public static MovePlan CreatePlan(
         ScanResult scan,
         ClashRule clashRule,
         IEnumerable<SubtitleSelection>? subtitleSelections = null,
+        IEnumerable<string>? untickedVideos = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scan);
 
+        var unticked = new HashSet<string>(untickedVideos ?? [], PathUtil.Comparer);
         var warnings = new List<string>();
         var subtitlesByVideo = AssignSubtitles(scan, subtitleSelections ?? [], warnings);
         var builder = new Builder(scan.RootPath, clashRule, cancellationToken);
@@ -32,7 +38,15 @@ public static class MovePlanner
         foreach (var video in scan.Videos.OrderBy(v => v.RelativePath, PathUtil.Comparer))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var videoItem = builder.Plan(PlanItemKind.Video, [video], [video.FileName], videoSourcePath: null);
+            var videoItem = unticked.Contains(video.FullPath)
+                ? new PlanItem(
+                    PlanItemKind.Video,
+                    [new PlannedFile(video.FullPath, null)],
+                    PlanOutcome.SkipUnticked,
+                    "You unticked it",
+                    video.SizeBytes,
+                    null)
+                : builder.Plan(PlanItemKind.Video, [video], [video.FileName], videoSourcePath: null);
             items.Add(videoItem);
 
             if (!subtitlesByVideo.TryGetValue(video.FullPath, out var subtitles))

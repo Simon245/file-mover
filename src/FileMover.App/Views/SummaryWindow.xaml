@@ -1,0 +1,32 @@
+<Window x:Class="FileMover.App.Views.SummaryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:FileMover.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:SummaryViewModel}"
+        Style="{StaticResource DialogWindow}"
+        Title="{Binding Title}" Width="640" SizeToContent="Height" MaxHeight="560" MinWidth="420">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button DockPanel.Dock="Left" Margin="0" Content="Open _log" Click="OnOpenLog"
+                    Visibility="{Binding HasLog, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Content="Close" IsDefault="True" IsCancel="True" />
+            <Border />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Headline}" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Note}" TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0"
+                   Visibility="{Binding Note, Converter={StaticResource NotNullToVisibility}}" />
+        <DataGrid ItemsSource="{Binding Problems}" Margin="0,10,0,0" MinHeight="120"
+                  Visibility="{Binding HasProblems, Converter={StaticResource BoolToVisibility}}"
+                  AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None"
+                  CanUserAddRows="False" RowHeaderWidth="0" BorderBrush="#D0D0D0">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="File" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="80" />
+                <DataGridTextColumn Header="Why" Binding="{Binding Reason}" Width="3*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

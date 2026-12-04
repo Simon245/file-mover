@@ -11,6 +11,7 @@ It always shows a preview first, never overwrites files, and can undo the last r
 - [Requirements](docs/requirements.md): what the app does, with acceptance criteria
 - [Decisions](docs/decisions.md): architecture choices and why they were made
 - [Roadmap](docs/roadmap.md): milestones and the v2 backlog
+- [Manual test checklist](docs/manual-test-checklist.md): checks for the window and the real Recycle Bin
 - [Changelog](CHANGELOG.md)
 
 ## Project layout
@@ -22,7 +23,9 @@ src/
   FileMover.App/         WPF app (MVVM), builds FileMover.exe
 tests/
   FileMover.Core.Tests/  xUnit tests, run against real temporary folders
-docs/                    Requirements, decisions, roadmap
+  FileMover.App.Tests/   ViewModel tests (the window's logic, without showing windows)
+docs/                    Requirements, decisions, roadmap, manual test checklist
+tools/                   New-TestFolder.ps1: makes a folder of fake videos to try the app on
 ```
 
 ## Prerequisites

@@ -1,3 +1,4 @@
+using FileMover.Core.Execution;
 using FileMover.Core.Planning;
 using FileMover.Core.Scanning;
 using FileMover.Core.Subtitles;
@@ -25,6 +26,67 @@ public sealed class MovePlannerTests : IDisposable
 
     private static PlanItem ItemFor(MovePlan plan, string sourceEnding) =>
         Assert.Single(plan.Items, i => i.SourcePath.EndsWith(sourceEnding, StringComparison.OrdinalIgnoreCase));
+
+    private MovePlan PlanUnticked(params string[] untickedRelative)
+    {
+        var scan = FolderScanner.Scan(_tree.Root, ScanOptions.Default);
+        return MovePlanner.CreatePlan(scan, ClashRule.Rename, untickedVideos: untickedRelative.Select(_tree.PathOf));
+    }
+
+    // ---- Unticked items (FR-PLAN-5) ----
+
+    [Fact]
+    public void Unticked_VideoAndItsSubtitleStay()
+    {
+        _tree.AddFile(@"Movie\Movie.mkv");
+        _tree.AddFile(@"Movie\Movie.srt");
+
+        var plan = PlanUnticked(@"Movie\Movie.mkv");
+
+        var video = ItemFor(plan, "Movie.mkv");
+        Assert.Equal(PlanOutcome.SkipUnticked, video.Outcome);
+        Assert.Null(video.DestinationPath);
+        Assert.True(video.IsSkipped);
+        Assert.Equal(PlanOutcome.SkipVideoNotMoved, ItemFor(plan, "Movie.srt").Outcome);
+        Assert.Equal(0, plan.Summary.ItemsToMove);
+        Assert.Equal(2, plan.Summary.ItemsSkipped);
+    }
+
+    [Fact]
+    public void Unticked_FreesItsNameForAnotherVideo()
+    {
+        _tree.AddFile(@"A\Movie.mkv", seed: 1);
+        _tree.AddFile(@"B\Movie.mkv", seed: 2);
+
+        var plan = PlanUnticked(@"A\Movie.mkv");
+
+        var b = ItemFor(plan, @"B\Movie.mkv");
+        Assert.Equal(PlanOutcome.Move, b.Outcome);
+        Assert.Equal(Root("Movie.mkv"), b.DestinationPath);
+    }
+
+    [Fact]
+    public void Unticked_PathNotInScan_IsIgnored()
+    {
+        _tree.AddFile(@"Movie\Movie.mkv");
+
+        var plan = PlanUnticked(@"Gone\Gone.mkv");
+
+        Assert.Equal(PlanOutcome.Move, Assert.Single(plan.Items).Outcome);
+    }
+
+    [Fact]
+    public void Unticked_IsNotMovedByTheExecutor()
+    {
+        _tree.AddFile(@"Movie\Movie.mkv");
+        _tree.AddFile(@"Other\Other.mkv");
+
+        var run = MoveExecutor.Execute(PlanUnticked(@"Movie\Movie.mkv"), _tree.Storage());
+
+        Assert.True(File.Exists(_tree.PathOf(@"Movie\Movie.mkv")));
+        Assert.True(File.Exists(Root("Other.mkv")));
+        Assert.Equal(ItemStatus.Skipped, run.Items.Single(i => i.Item.SourcePath.EndsWith("Movie.mkv", StringComparison.Ordinal)).Status);
+    }
 
     // ---- Videos ----
 
