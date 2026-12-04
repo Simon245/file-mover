@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:FileMover.App.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SummaryViewModel}"
-        Style="{StaticResource DialogWindow}"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner"
         Title="{Binding Title}" Width="640" SizeToContent="Height" MaxHeight="560" MinWidth="420">
     <DockPanel Margin="16">
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">

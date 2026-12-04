@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:FileMover.App.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:CleanupViewModel}"
-        Style="{StaticResource DialogWindow}"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner"
         Title="Clean up folders" Width="600" Height="460" MinWidth="440" MinHeight="320">
     <Window.Resources>
         <DataTemplate x:Key="FolderRow" DataType="{x:Type vm:CleanupFolderViewModel}">

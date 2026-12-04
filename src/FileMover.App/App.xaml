@@ -42,8 +42,8 @@
             <Setter Property="Foreground" Value="#9D5D00" />
         </Style>
 
+        <!-- WindowStartupLocation isn't a dependency property, so each dialog sets CenterOwner itself. -->
         <Style x:Key="DialogWindow" TargetType="Window">
-            <Setter Property="WindowStartupLocation" Value="CenterOwner" />
             <Setter Property="ShowInTaskbar" Value="False" />
             <Setter Property="ResizeMode" Value="CanResizeWithGrip" />
         </Style>
