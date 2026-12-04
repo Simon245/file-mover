@@ -78,7 +78,7 @@ entry *supersedes* it.
 - **Status:** Accepted (2026-12-04)
 - **Decision:**
   - `%AppData%\FileMover\settings.json` holds the settings.
-  - `runs\<timestamp>.json` holds the run records used for undo.
+  - `runs\<timestamp>.jsonl` holds the run records used for undo. These are "JSON Lines" files: one JSON object per line, added and saved after every move, so a record survives a crash mid-run. Each record starts with a schema version, so the format can change later (for example for FileBot renames, D18). *(Refined in M2.)*
   - `logs\<timestamp>.log` holds readable logs.
   - JSON is handled with `System.Text.Json`.
 - **Alternatives:**
