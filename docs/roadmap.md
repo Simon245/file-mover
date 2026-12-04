@@ -99,8 +99,8 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 **Goal:** a usable `.exe` that replaces the batch script.
 
-- [ ] Run the manual checklist on a **copy** of real video folders
-- [ ] Fix any problems found, and add a test for each one
+- [x] Run the manual checklist on a **copy** of real video folders
+- [x] Fix any problems found, and add a test for each one
 - [x] Publish the self-contained single-file `.exe` (D13), and write the steps in the README (`tools/Publish.ps1`, 62 MB)
 - [x] Write the GitHub Actions workflow: build, style check and tests on every push; publish a release on version tags
 - [ ] Create the GitHub repo and push, and check the workflow runs green (D12)
