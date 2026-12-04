@@ -60,10 +60,11 @@ public static class MoveExecutor
             progress?.Report(new MoveProgress(completed, total, item.SourcePath));
         }
 
+        var recordKept = journal.Finish();
         var logPath = OperationLog.Write(storage, "run", LogLines(plan, results, cancelled, startedAt, storage.Clock.GetLocalNow()));
         return new RunResult
         {
-            RunId = journal.Id,
+            RunId = recordKept ? journal.Id : null,
             RootPath = plan.RootPath,
             Items = results,
             WasCancelled = cancelled,

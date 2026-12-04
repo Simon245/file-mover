@@ -1,0 +1,37 @@
+<Window x:Class="FileMover.App.Views.SubtitleChooserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:FileMover.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:SubtitleChooserViewModel}"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner"
+        Title="{Binding Position, StringFormat='Choose subtitles ({0})'}"
+        Width="560" Height="380" MinWidth="420" MinHeight="300">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentPage.VideoName}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentPage.VideoFolder, StringFormat='in {0}'}" Foreground="Gray" Margin="0,2,0,0" />
+        <TextBlock DockPanel.Dock="Top" Margin="0,10,0,6" TextWrapping="Wrap"
+                   Text="Tick the subtitles to move with this video. Untick all (or click None) to move it without subtitles." />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Left" Margin="0" Content="_None" Command="{Binding NoneCommand}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Back" Command="{Binding BackCommand}" />
+                <Button Content="_Next" Command="{Binding NextCommand}" />
+                <Button Content="_Done" IsDefault="True" Click="OnDone" FontWeight="SemiBold" />
+                <Button Content="Cancel" IsCancel="True" />
+            </StackPanel>
+            <Border />
+        </DockPanel>
+
+        <ListBox ItemsSource="{Binding CurrentPage.Options}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" Margin="2" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

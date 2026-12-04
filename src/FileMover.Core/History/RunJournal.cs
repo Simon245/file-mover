@@ -25,6 +25,7 @@ internal sealed class RunJournal : IDisposable
     };
 
     private readonly StreamWriter _writer;
+    private int _moves;
 
     private RunJournal(string filePath, StreamWriter writer, string id)
     {
@@ -37,7 +38,10 @@ internal sealed class RunJournal : IDisposable
 
     public string Id { get; }
 
-    /// <summary>Creates a new record for a run and removes the oldest records beyond the limit.</summary>
+    /// <summary>
+    /// Creates a new record for a run and removes the oldest records beyond the limit.
+    /// It is created before anything moves, so a failure to write it stops the run before any file is touched.
+    /// </summary>
     public static RunJournal Start(AppStorage storage, string rootPath)
     {
         var stamp = storage.NewStamp();
@@ -56,8 +60,33 @@ internal sealed class RunJournal : IDisposable
         return journal;
     }
 
+    /// <summary>
+    /// Closes the record. If nothing moved, the record is deleted, so the previous run can still be undone.
+    /// Returns true if the record was kept.
+    /// </summary>
+    public bool Finish()
+    {
+        _writer.Dispose();
+        if (_moves > 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            File.Delete(FilePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Harmless: RunHistory passes over records with no moves.
+        }
+
+        return false;
+    }
+
     public void RecordMove(string source, string destination)
     {
+        _moves++;
         var info = new FileInfo(destination);
         Append(new Entry
         {

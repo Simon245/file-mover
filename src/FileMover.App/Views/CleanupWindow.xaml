@@ -1,0 +1,56 @@
+<Window x:Class="FileMover.App.Views.CleanupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:FileMover.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:CleanupViewModel}"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner"
+        Title="Clean up folders" Width="600" Height="460" MinWidth="440" MinHeight="320">
+    <Window.Resources>
+        <DataTemplate x:Key="FolderRow" DataType="{x:Type vm:CleanupFolderViewModel}">
+            <Grid Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                <TextBlock Grid.Column="1" Text="{Binding Files}" HorizontalAlignment="Right" Foreground="Gray" />
+                <TextBlock Grid.Column="2" Text="{Binding Size}" HorizontalAlignment="Right" />
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="FolderList" TargetType="ListBox">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ItemTemplate" Value="{StaticResource FolderRow}" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Cancel" IsCancel="True" IsDefault="True" />
+                <Button Content="{Binding ConfirmText}" IsEnabled="{Binding CanConfirm}" Click="OnConfirm" FontWeight="SemiBold" />
+            </StackPanel>
+            <TextBlock Foreground="Gray" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="Recycled folders can be restored from the Recycle Bin. Undo last run doesn't restore them." />
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasNotOffered, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+            <TextBlock Text="Can't be cleaned up (something inside couldn't be checked):" />
+            <ListBox ItemsSource="{Binding NotOffered}" MaxHeight="80" Margin="0,4,0,0" Foreground="Gray" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasLargeFolders, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="⚠" Foreground="DarkOrange" />
+                <Run Text="Large folders (over 1 GB). Windows may delete these permanently, without asking, instead of putting them in the Recycle Bin. If you tick one, you'll be asked to confirm." />
+            </TextBlock>
+            <ListBox ItemsSource="{Binding LargeFolders}" Style="{StaticResource FolderList}" MaxHeight="110" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <TextBlock DockPanel.Dock="Top" Text="These leftover folders have no videos left in them. Ticked folders will go to the Recycle Bin:" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <ListBox ItemsSource="{Binding Folders}" Style="{StaticResource FolderList}" />
+    </DockPanel>
+</Window>

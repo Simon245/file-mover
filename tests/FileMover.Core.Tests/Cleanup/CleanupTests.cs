@@ -165,6 +165,73 @@ public sealed class CleanupTests : IDisposable
         Assert.True(Directory.Exists(_tree.Root));
     }
 
+    // ---- Large folders (D19) ----
+
+    [Theory]
+    [InlineData(CleanupFolder.LargeFolderBytes, false)]
+    [InlineData(CleanupFolder.LargeFolderBytes + 1, true)]
+    public void IsLarge_OnlyOver1GB(long size, bool expected) =>
+        Assert.Equal(expected, new CleanupFolder(@"C:\x\A", "A", 1, size).IsLarge);
+
+    /// <summary>The same folders as <see cref="Plan"/>, but with "Big" reported as 2 GB, so no real 2 GB file is needed.</summary>
+    private CleanupPlan PlanWithLargeFolder()
+    {
+        var real = Plan();
+        return new CleanupPlan
+        {
+            RootPath = real.RootPath,
+            Options = real.Options,
+            Warnings = real.Warnings,
+            Folders = real.Folders
+                .Select(f => f.RelativePath == "Big" ? f with { SizeBytes = 2 * CleanupFolder.LargeFolderBytes } : f)
+                .ToList(),
+        };
+    }
+
+    [Fact]
+    public void Execute_LargeFolderNotConfirmed_IsSkipped_OthersRecycled()
+    {
+        _tree.AddFile(@"Big\big.iso");
+        _tree.AddFile(@"Small\a.nfo");
+        var plan = PlanWithLargeFolder();
+        var bin = _tree.RecycleBin();
+
+        var result = CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage());
+
+        var big = result.Items.Single(i => i.Folder.RelativePath == "Big");
+        Assert.Equal(CleanupStatus.Skipped, big.Status);
+        Assert.Contains("Over 1 GB", big.Reason, StringComparison.Ordinal);
+        Assert.True(Directory.Exists(_tree.PathOf("Big")));
+        Assert.Equal([_tree.PathOf("Small")], bin.Recycled);
+    }
+
+    [Fact]
+    public void Execute_LargeFolderConfirmed_IsRecycled()
+    {
+        _tree.AddFile(@"Big\big.iso");
+        var plan = PlanWithLargeFolder();
+        var bin = _tree.RecycleBin();
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), largeFoldersConfirmed: true).Items);
+
+        Assert.Equal(CleanupStatus.Recycled, item.Status);
+        Assert.False(Directory.Exists(_tree.PathOf("Big")));
+    }
+
+    [Fact]
+    public void Execute_LargeFolderConfirmed_StillNeedsARecycleBin()
+    {
+        _tree.AddFile(@"Big\big.iso");
+        var plan = PlanWithLargeFolder();
+        var bin = _tree.RecycleBin();
+        bin.Available = false;
+
+        var item = Assert.Single(CleanupExecutor.Execute(plan, plan.Folders, bin, _tree.Storage(), largeFoldersConfirmed: true).Items);
+
+        Assert.Equal(CleanupStatus.Skipped, item.Status);
+        Assert.True(Directory.Exists(_tree.PathOf("Big")));
+    }
+
     [Fact]
     public void Execute_RecycleBinUnavailable_SkipsAndKeepsFolder()
     {

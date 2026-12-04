@@ -4,6 +4,7 @@
     <Project Path="src/FileMover.Core/FileMover.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FileMover.App.Tests/FileMover.App.Tests.csproj" />
     <Project Path="tests/FileMover.Core.Tests/FileMover.Core.Tests.csproj" />
   </Folder>
 </Solution>

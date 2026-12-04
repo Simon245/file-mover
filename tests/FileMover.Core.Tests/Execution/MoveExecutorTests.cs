@@ -251,14 +251,48 @@ public sealed class MoveExecutorTests : IDisposable
     }
 
     [Fact]
-    public void Execute_NothingToMove_RecordCannotBeUndone()
+    public void Execute_NothingToMove_LeavesNoRecord()
     {
         _tree.AddFile("Dup.mkv", seed: 5);
         _tree.AddFile(@"Dup\Dup.mkv", seed: 5);
 
-        _ = Execute(Workflow.Plan(_tree));
+        var run = Execute(Workflow.Plan(_tree));
 
-        Assert.False(RunHistory.GetLatest(_tree.Storage())!.CanUndo);
+        Assert.Null(run.RunId);
+        Assert.Null(RunHistory.GetLatest(_tree.Storage()));
+        Assert.False(Directory.Exists(_tree.Storage().RunsFolder) && Directory.EnumerateFiles(_tree.Storage().RunsFolder).Any());
+        Assert.NotNull(run.LogPath); // The run is still logged.
+    }
+
+    [Fact]
+    public void Execute_NothingToMove_PreviousRunCanStillBeUndone()
+    {
+        _tree.AddFile(@"A\First.mkv");
+        var first = Workflow.Move(_tree);
+        _tree.AddFile("Dup.mkv", seed: 5);
+        _tree.AddFile(@"Dup\Dup.mkv", seed: 5);
+
+        _ = Workflow.Move(_tree);
+
+        var latest = RunHistory.GetLatest(_tree.Storage());
+        Assert.NotNull(latest);
+        Assert.Equal(first.RunId, latest.Id);
+        Assert.True(latest.CanUndo);
+    }
+
+    [Fact]
+    public void GetLatest_PassesOverOldEmptyRecords()
+    {
+        var clock = new ManualClock();
+        _tree.AddFile(@"A\First.mkv");
+        var first = Workflow.Move(_tree, clock: clock);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var runs = _tree.Storage().RunsFolder;
+        File.WriteAllText(
+            Path.Combine(runs, "20261204-100100-000.jsonl"),
+            $"{{\"kind\":\"run\",\"schemaVersion\":1,\"id\":\"20261204-100100-000\",\"rootPath\":\"x\",\"at\":\"2026-12-04T10:01:00+00:00\"}}{Environment.NewLine}");
+
+        Assert.Equal(first.RunId, RunHistory.GetLatest(_tree.Storage())!.Id);
     }
 
     [Fact]

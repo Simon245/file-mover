@@ -36,6 +36,9 @@ public enum PlanOutcome
 
     /// <summary>A video excluded by the filters (FR-FILT-4).</summary>
     Excluded,
+
+    /// <summary>The user unticked this video in the preview, so it stays where it is (FR-PLAN-5).</summary>
+    SkipUnticked,
 }
 
 /// <summary>One file within a plan item.</summary>
@@ -62,7 +65,8 @@ public sealed record PlanItem(
     public bool WillMove => Outcome is PlanOutcome.Move or PlanOutcome.MoveRenamed;
 
     public bool IsSkipped =>
-        Outcome is PlanOutcome.SkipDuplicate or PlanOutcome.SkipClash or PlanOutcome.SkipVideoNotMoved;
+        Outcome is PlanOutcome.SkipDuplicate or PlanOutcome.SkipClash or PlanOutcome.SkipVideoNotMoved
+            or PlanOutcome.SkipUnticked;
 }
 
 /// <summary>Totals shown under the preview (FR-PLAN-6).</summary>

@@ -79,18 +79,21 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 **Goal:** the whole workflow can be used through the window.
 
-- [ ] Main window layout: folder picker, settings panel, scan button
-- [ ] Preview list with outcome, reasons, item ticks and totals: FR-PLAN-1, FR-PLAN-5, FR-PLAN-6
-- [ ] Subtitle choice dialog: FR-SUB-5
-- [ ] Progress bar, Cancel and end-of-run summary: FR-MOVE-4 to FR-MOVE-6
-- [ ] Cleanup preview and confirmation: FR-CLEAN-3
-- [ ] Undo last move button
-- [ ] Load and save settings, and Restore defaults
-- [ ] Error messages for unsafe or missing roots
-- [ ] ViewModel tests for the screen logic (button enable/disable rules and state changes)
-- [ ] Write `docs/manual-test-checklist.md`
+- [x] Main window layout: folder box with Browse and Refresh, collapsible Options panel, automatic scanning
+- [x] Preview list with outcome, reasons, item ticks, Show filter and totals: FR-PLAN-1, FR-PLAN-5, FR-PLAN-6
+- [x] Subtitle choice dialog: FR-SUB-5
+- [x] Progress bar, Cancel and end-of-run summary: FR-MOVE-4 to FR-MOVE-6
+- [x] Cleanup preview and confirmation, including large folders: FR-CLEAN-3, FR-CLEAN-4, D19
+- [x] Undo last move button showing the run's date: FR-UNDO-3, D20
+- [x] Load and save settings, and Restore defaults
+- [x] Error messages for unsafe or missing roots
+- [x] ViewModel tests for the screen logic (button enable/disable rules and state changes)
+- [x] Write `docs/manual-test-checklist.md`
+- [x] Run the manual checklist by hand, including the real Recycle Bin
 
 **Done when:** the full workflow (pick → scan → preview → choose subtitles → move → summary → cleanup → undo) works by hand on a generated test folder.
+
+*Completed 2026-12-04 as v0.3.0, with 261 tests (211 Core, 50 App). The manual checklist passed, including the real Recycle Bin; a 1.1 GB folder also went to the Recycle Bin. USB drives are not tested yet.*
 
 ## M4 – v1.0 release
 
