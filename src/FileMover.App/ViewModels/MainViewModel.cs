@@ -394,7 +394,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var confirmation = new CleanupViewModel(plan);
+        // D22: where there's no Recycle Bin, cleanup deletes permanently, so ask first unless the option is on.
+        var deletesPermanently = !_recycleBin.IsAvailableFor(plan.RootPath);
+        if (deletesPermanently && !_settings.DeleteWhereNoRecycleBin && !ConfirmNoRecycleBin())
+        {
+            return;
+        }
+
+        var confirmation = new CleanupViewModel(plan, deletesPermanently);
         if (!_dialogs.ConfirmCleanup(confirmation))
         {
             return;
@@ -403,7 +410,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var selected = confirmation.SelectedFolders.ToList();
         var large = selected.Where(f => f.IsLarge).ToList();
         var largeConfirmed = false;
-        if (large.Count > 0)
+        if (large.Count > 0 && !deletesPermanently)
         {
             switch (AskAboutLargeFolders(large))
             {
@@ -426,18 +433,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         using var cts = new CancellationTokenSource();
         _workCts = cts;
         Activity = Activity.CleaningUp;
-        StartProgress("Sending folders to the Recycle Bin…", selected.Count);
+        StartProgress(deletesPermanently ? "Deleting folders…" : "Sending folders to the Recycle Bin…", selected.Count);
+        var verb = deletesPermanently ? "Deleted" : "Recycled";
         var progress = new Progress<CleanupProgress>(p =>
         {
             ProgressValue = p.Completed;
-            StatusText = $"Recycled {p.Completed} of {p.Total} · {Path.GetRelativePath(plan.RootPath, p.CurrentFolder)}";
+            StatusText = $"{verb} {p.Completed} of {p.Total} · {Path.GetRelativePath(plan.RootPath, p.CurrentFolder)}";
         });
+        var consent = new CleanupConsent(LargeFolders: largeConfirmed, PermanentDeletion: deletesPermanently);
 
         CleanupResult result;
         try
         {
             result = await Task.Run(
-                () => CleanupExecutor.Execute(plan, selected, _recycleBin, _storage, largeConfirmed, progress, cts.Token),
+                () => CleanupExecutor.Execute(plan, selected, _recycleBin, _storage, consent, progress, cts.Token),
                 CancellationToken.None);
         }
         finally
@@ -774,6 +783,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Delete,
         Cancel,
     }
+
+    /// <summary>D22: asked before cleanup on a drive with no Recycle Bin, unless the option is on.</summary>
+    private bool ConfirmNoRecycleBin() =>
+        _dialogs.ShowMessage(new MessageRequest(
+            "No Recycle Bin",
+            "This folder is on a drive with no Recycle Bin, such as a network drive. Folders that are cleaned up " +
+            "here will be deleted permanently.\n\n" +
+            "Deleted folders can't be restored, and File Mover's Undo can't bring them back.\n\n" +
+            "Do you want to continue? You'll see the list of folders before anything is deleted.\n\n" +
+            "To stop this question appearing, turn on \"Clean up permanently where there's no Recycle Bin\" in Options.",
+            MessageKind.Warning,
+            ["Cancel", "Continue"])) == 1;
 
     /// <summary>D19: folders over 1 GB may be deleted permanently by Windows, so ask separately.</summary>
     private LargeFolderAnswer AskAboutLargeFolders(List<CleanupFolder> large)

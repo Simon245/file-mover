@@ -64,3 +64,7 @@ dotnet run --project src/FileMover.App
 - `main` must always build and pass its tests.
 - Work happens on a branch for each feature or milestone, which is merged when finished.
 - Record notable changes in `CHANGELOG.md` under **Unreleased**.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

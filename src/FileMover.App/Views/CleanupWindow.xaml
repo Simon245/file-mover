@@ -34,7 +34,7 @@
                 <Button Content="{Binding ConfirmText}" IsEnabled="{Binding CanConfirm}" Click="OnConfirm" FontWeight="SemiBold" />
             </StackPanel>
             <TextBlock Foreground="Gray" VerticalAlignment="Center" TextWrapping="Wrap"
-                       Text="Recycled folders can be restored from the Recycle Bin. Undo last run doesn't restore them." />
+                       Text="{Binding Footnote}" />
         </DockPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasNotOffered, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
@@ -50,7 +50,12 @@
             <ListBox ItemsSource="{Binding LargeFolders}" Style="{StaticResource FolderList}" MaxHeight="110" Margin="0,4,0,0" />
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top" Text="These leftover folders have no videos left in them. Ticked folders will go to the Recycle Bin:" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Visibility="{Binding DeletesPermanently, Converter={StaticResource BoolToVisibility}}">
+            <Run Text="⚠" Foreground="DarkOrange" />
+            <Run Text="No Recycle Bin: folders are deleted permanently." FontWeight="SemiBold" Foreground="#C42B1C" />
+        </TextBlock>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Intro}" TextWrapping="Wrap" Margin="0,0,0,6" />
         <ListBox ItemsSource="{Binding Folders}" Style="{StaticResource FolderList}" />
     </DockPanel>
 </Window>

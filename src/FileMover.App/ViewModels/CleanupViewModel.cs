@@ -9,11 +9,16 @@ public sealed partial class CleanupFolderViewModel : ObservableObject
 {
     private readonly Action _changed;
 
-    public CleanupFolderViewModel(CleanupFolder folder, Action changed)
+    /// <param name="folder">The folder.</param>
+    /// <param name="changed">Called when the tick changes.</param>
+    /// <param name="ticked">
+    /// Whether it starts ticked. Large folders start unticked where there's a Recycle Bin (D19).
+    /// </param>
+    public CleanupFolderViewModel(CleanupFolder folder, Action changed, bool ticked)
     {
         ArgumentNullException.ThrowIfNull(folder);
         Folder = folder;
-        IsChecked = !folder.IsLarge; // Large folders are never ticked to start with (D19).
+        IsChecked = ticked;
         _changed = changed;
     }
 
@@ -34,13 +39,21 @@ public sealed partial class CleanupFolderViewModel : ObservableObject
 /// <summary>The cleanup confirmation (FR-CLEAN-3): tickable folders, large folders separately, and what can't be cleaned.</summary>
 public sealed partial class CleanupViewModel : ObservableObject
 {
-    public CleanupViewModel(CleanupPlan plan)
+    /// <param name="plan">The cleanup preview.</param>
+    /// <param name="deletesPermanently">
+    /// True where there's no Recycle Bin (D22): every folder is listed together and ticked, since all are deleted
+    /// permanently anyway, so the separate large-folder list (D19) doesn't apply.
+    /// </param>
+    public CleanupViewModel(CleanupPlan plan, bool deletesPermanently = false)
     {
         ArgumentNullException.ThrowIfNull(plan);
         Plan = plan;
-        var rows = plan.Folders.Select(f => new CleanupFolderViewModel(f, Update)).ToList();
-        Folders = rows.Where(r => !r.Folder.IsLarge).ToList();
-        LargeFolders = rows.Where(r => r.Folder.IsLarge).ToList();
+        DeletesPermanently = deletesPermanently;
+        var rows = plan.Folders
+            .Select(f => new CleanupFolderViewModel(f, Update, ticked: deletesPermanently || !f.IsLarge))
+            .ToList();
+        Folders = rows.Where(r => deletesPermanently || !r.Folder.IsLarge).ToList();
+        LargeFolders = rows.Where(r => !deletesPermanently && r.Folder.IsLarge).ToList();
         NotOffered = plan.Warnings
             .Select(w => $"{Relative(plan.RootPath, w.Path)}: {w.Message.Replace("Not offered for cleanup: ", string.Empty, StringComparison.Ordinal)}")
             .Distinct()
@@ -49,6 +62,17 @@ public sealed partial class CleanupViewModel : ObservableObject
     }
 
     public CleanupPlan Plan { get; }
+
+    /// <summary>There's no Recycle Bin here, so folders are deleted permanently (D22).</summary>
+    public bool DeletesPermanently { get; }
+
+    public string Intro => DeletesPermanently
+        ? "These leftover folders have no videos left in them. There's no Recycle Bin on this drive, so ticked folders will be deleted permanently:"
+        : "These leftover folders have no videos left in them. Ticked folders will go to the Recycle Bin:";
+
+    public string Footnote => DeletesPermanently
+        ? "Deleted folders can't be restored, and Undo last run can't bring them back."
+        : "Recycled folders can be restored from the Recycle Bin. Undo last run doesn't restore them.";
 
     public IReadOnlyList<CleanupFolderViewModel> Folders { get; }
 
@@ -74,7 +98,8 @@ public sealed partial class CleanupViewModel : ObservableObject
     private void Update()
     {
         var count = Folders.Concat(LargeFolders).Count(f => f.IsChecked);
-        ConfirmText = count == 1 ? "Recycle 1 folder" : $"Recycle {count} folders";
+        var folders = count == 1 ? "1 folder" : $"{count} folders";
+        ConfirmText = DeletesPermanently ? $"Delete {folders} permanently" : $"Recycle {folders}";
         CanConfirm = count > 0;
     }
 

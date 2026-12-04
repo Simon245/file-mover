@@ -39,6 +39,10 @@ public sealed partial class OptionsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SkipOnClash))]
     public partial bool RenameOnClash { get; set; }
 
+    /// <summary>Clean up permanently, without asking, where there's no Recycle Bin (D22).</summary>
+    [ObservableProperty]
+    public partial bool DeleteWhereNoRecycleBin { get; set; }
+
     /// <summary>The other radio button; always the opposite of <see cref="RenameOnClash"/>.</summary>
     public bool SkipOnClash
     {
@@ -66,6 +70,7 @@ public sealed partial class OptionsViewModel : ObservableObject
             MinimumSizeText = settings.MinimumSizeMegabytes?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
             IncludeSubtitles = settings.IncludeSubtitles;
             RenameOnClash = settings.ClashRule == ClashRule.Rename;
+            DeleteWhereNoRecycleBin = settings.DeleteWhereNoRecycleBin;
             Error = null;
             Summary = Summarize(settings);
         }
@@ -87,6 +92,7 @@ public sealed partial class OptionsViewModel : ObservableObject
                 MinimumSizeMegabytes = valid.MinimumMegabytes,
                 IncludeSubtitles = IncludeSubtitles,
                 ClashRule = RenameOnClash ? ClashRule.Rename : ClashRule.Skip,
+                DeleteWhereNoRecycleBin = DeleteWhereNoRecycleBin,
             }
             : settings;
     }
@@ -107,6 +113,10 @@ public sealed partial class OptionsViewModel : ObservableObject
 
         parts.Add(s.IncludeSubtitles ? "subtitles on" : "subtitles off");
         parts.Add(s.ClashRule == ClashRule.Rename ? "clashes: rename" : "clashes: skip");
+        if (s.DeleteWhereNoRecycleBin)
+        {
+            parts.Add("no Recycle Bin: delete");
+        }
         return string.Join(" · ", parts);
     }
 
@@ -119,6 +129,8 @@ public sealed partial class OptionsViewModel : ObservableObject
     partial void OnIncludeSubtitlesChanged(bool value) => OnEdited();
 
     partial void OnRenameOnClashChanged(bool value) => OnEdited();
+
+    partial void OnDeleteWhereNoRecycleBinChanged(bool value) => OnEdited();
 
     private void OnEdited()
     {

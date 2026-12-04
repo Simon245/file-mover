@@ -142,8 +142,14 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - Hidden or system folders are never offered themselves.
 - **FR-CLEAN-3** The cleanup preview lists each folder with its file count and size, including hidden files. Folders can be unticked. Nothing is deleted until the user confirms.
   - Just before recycling, each folder is checked again. If a video has appeared in it since the preview, it is skipped.
-- **FR-CLEAN-4** Folders are sent to the **Recycle Bin** and never permanently deleted.
-  - The Recycle Bin is only trusted on local fixed drives. On network drives and removable drives (USB sticks, SD cards), which usually have no Recycle Bin, the folder is skipped and reported.
+- **FR-CLEAN-4** Folders are sent to the **Recycle Bin**. They are only deleted permanently with the user's agreement (below).
+  - The Recycle Bin is only trusted on local fixed drives. Network drives and removable drives (USB sticks, SD cards) usually have no Recycle Bin.
+  - **No Recycle Bin (D22):** on such drives, cleanup deletes folders permanently, but only if the user agrees.
+    - By default, clicking **Clean up folders…** there first asks whether to continue. The question explains that folders will be deleted permanently, can't be restored, and can't be undone. **Cancel** is the default.
+    - The option **Clean up permanently where there's no Recycle Bin** (off by default) skips that question.
+    - Either way, the folder list says that folders will be deleted permanently, and the button reads "Delete N folders permanently".
+    - All folders are listed together and start ticked. The separate large-folder step (below) doesn't apply, since everything here is deleted permanently anyway.
+    - The usual safety checks still apply: each folder is checked again just before deleting, and nothing is deleted if anything inside is a link.
   - **Large folders (D19):** a folder over 1 GB may be too big for the Recycle Bin, and Windows may then delete it permanently without asking. Such folders are listed separately and start unticked. If the user ticks one, a second prompt explains:
     - Windows may delete it permanently, without asking.
     - A permanently deleted folder can't be restored from the Recycle Bin, and Undo can't bring it back.
@@ -160,13 +166,16 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
   - minimum size
   - subtitles on/off
   - clash rule
+  - clean up permanently where there's no Recycle Bin (D22)
 - **FR-SET-2** Settings are stored in `%AppData%\FileMover\settings.json`. If the file is missing or corrupt, the defaults are used and a warning is shown.
 - **FR-SET-3** **Restore defaults** resets every setting except the last folder.
 - **FR-SET-4** Each run (and each undo and cleanup) writes a readable log to `%AppData%\FileMover\logs\`. Only the 50 most recent logs are kept.
 
 ## 4. Non-functional requirements (NFR)
 
-- **NFR-1 Safety:** the app never overwrites a file and never permanently deletes one. The only exception is a large folder in cleanup that the user has separately agreed Windows may delete permanently (FR-CLEAN-4, D19).
+- **NFR-1 Safety:** the app never overwrites a file and never permanently deletes one. The only exceptions are in cleanup, and both need the user's agreement (FR-CLEAN-4):
+  - a large folder that the user has separately agreed Windows may delete permanently (D19)
+  - folders on a drive with no Recycle Bin, where the user has agreed to permanent deletion (D22)
 - **NFR-2 Platform:** Windows 10 (1809 or later) or Windows 11, x64.
 - **NFR-3 Long paths:** paths longer than 260 characters work.
 - **NFR-4 Responsiveness:** the window never freezes. Scanning, planning, moving and cleanup all run in the background.

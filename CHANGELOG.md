@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - `tools/Publish.ps1` builds `FileMover.exe` as a single self-contained file (about 60 MB) that runs without .NET installed.
 - GitHub Actions workflow: build, style check and tests on every push and pull request; on a version tag, it publishes the `.exe` to a GitHub release.
+- Cleanup on drives with no Recycle Bin, such as network drives (D22). Folders are deleted permanently, with a warning question each time, or without the question if the new option **Clean up permanently where there's no Recycle Bin** is on. Nothing is deleted if a folder contains a link.
+- MIT licence.
 
 ### Changed
 - Files open in another program (a playing video, a download still being written) are now skipped and left where they are, even when Windows would allow the move (D21). Locked files are now reported as *Skipped* instead of *Failed*.

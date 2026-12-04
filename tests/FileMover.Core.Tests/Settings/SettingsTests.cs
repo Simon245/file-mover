@@ -39,6 +39,7 @@ public sealed class SettingsTests : IDisposable
             MinimumSizeMegabytes = 50,
             IncludeSubtitles = false,
             ClashRule = ClashRule.Skip,
+            DeleteWhereNoRecycleBin = true,
         };
 
         Store().Save(settings);
@@ -51,6 +52,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(50, loaded.Settings.MinimumSizeMegabytes);
         Assert.False(loaded.Settings.IncludeSubtitles);
         Assert.Equal(ClashRule.Skip, loaded.Settings.ClashRule);
+        Assert.True(loaded.Settings.DeleteWhereNoRecycleBin);
     }
 
     [Fact]

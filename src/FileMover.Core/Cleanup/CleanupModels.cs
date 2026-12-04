@@ -32,9 +32,20 @@ public sealed class CleanupPlan
     public required IReadOnlyList<ScanWarning> Warnings { get; init; }
 }
 
+/// <summary>What the user agreed to for one cleanup, beyond the normal confirmation.</summary>
+/// <param name="LargeFolders">Windows may permanently delete large folders instead of recycling them (D19).</param>
+/// <param name="PermanentDeletion">Where there is no Recycle Bin, folders are deleted permanently (D22).</param>
+public sealed record CleanupConsent(bool LargeFolders = false, bool PermanentDeletion = false)
+{
+    public static CleanupConsent None { get; } = new();
+}
+
 public enum CleanupStatus
 {
     Recycled,
+
+    /// <summary>Deleted permanently, because there is no Recycle Bin there and the user agreed (D22).</summary>
+    Deleted,
 
     /// <summary>Not deleted: it changed since the preview, or the Recycle Bin isn't available there.</summary>
     Skipped,
