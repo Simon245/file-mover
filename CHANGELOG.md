@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- `tools/Publish.ps1` builds `FileMover.exe` as a single self-contained file (about 60 MB) that runs without .NET installed.
+- GitHub Actions workflow: build, style check and tests on every push and pull request; on a version tag, it publishes the `.exe` to a GitHub release.
+
 ### Changed
 - Files open in another program (a playing video, a download still being written) are now skipped and left where they are, even when Windows would allow the move (D21). Locked files are now reported as *Skipped* instead of *Failed*.
 

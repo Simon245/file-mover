@@ -101,8 +101,9 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 - [ ] Run the manual checklist on a **copy** of real video folders
 - [ ] Fix any problems found, and add a test for each one
-- [ ] Publish the self-contained single-file `.exe` (D13), and write the steps in the README
-- [ ] Create the GitHub repo and push, then add a GitHub Actions build-and-test workflow (D12)
+- [x] Publish the self-contained single-file `.exe` (D13), and write the steps in the README (`tools/Publish.ps1`, 62 MB)
+- [x] Write the GitHub Actions workflow: build, style check and tests on every push; publish a release on version tags
+- [ ] Create the GitHub repo and push, and check the workflow runs green (D12)
 - [ ] Optionally, create GitHub milestones and issues from this roadmap
 - [ ] Tag `v1.0.0` and update the CHANGELOG
 
