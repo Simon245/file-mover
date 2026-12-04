@@ -26,12 +26,12 @@ Requirement IDs refer to [requirements.md](requirements.md).
 
 **Goal:** an empty but correctly set up solution.
 
-- [ ] `git init`, `.gitignore` (the standard .NET one) and `.gitattributes`
-- [ ] `FileMover.sln` with `src/FileMover.Core`, `src/FileMover.App` and `tests/FileMover.Core.Tests`
-- [ ] `Directory.Build.props` with the build quality settings (D10), and `.editorconfig`
-- [ ] Add `CommunityToolkit.Mvvm` to the App project and xUnit to the test project
-- [ ] `README.md` (what it is, how to build and test), `CHANGELOG.md`
-- [ ] Commit the docs
+- [x] `git init`, `.gitignore` (the standard .NET one) and `.gitattributes`
+- [x] `FileMover.slnx` (the new solution file format that .NET 10 creates by default) with `src/FileMover.Core`, `src/FileMover.App` and `tests/FileMover.Core.Tests`
+- [x] `Directory.Build.props` with the build quality settings (D10), and `.editorconfig`
+- [x] Add `CommunityToolkit.Mvvm` to the App project and xUnit to the test project
+- [x] `README.md` (what it is, how to build and test), `CHANGELOG.md`
+- [x] Commit the docs
 
 **Done when:**
 - `dotnet build` succeeds with no warnings.
