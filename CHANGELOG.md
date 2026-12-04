@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
+First release for everyday use. It replaces the old batch script.
+
 ### Added
 - `tools/Publish.ps1` builds `FileMover.exe` as a single self-contained file (about 60 MB) that runs without .NET installed.
 - GitHub Actions workflow: build, style check and tests on every push and pull request; on a version tag, it publishes the `.exe` to a GitHub release.

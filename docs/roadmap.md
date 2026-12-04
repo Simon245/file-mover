@@ -103,11 +103,13 @@ Requirement IDs refer to [requirements.md](requirements.md).
 - [x] Fix any problems found, and add a test for each one
 - [x] Publish the self-contained single-file `.exe` (D13), and write the steps in the README (`tools/Publish.ps1`, 62 MB)
 - [x] Write the GitHub Actions workflow: build, style check and tests on every push; publish a release on version tags
-- [ ] Create the GitHub repo and push, and check the workflow runs green (D12)
+- [x] Create the GitHub repo and push, and check the workflow runs green (D12)
 - [ ] Optionally, create GitHub milestones and issues from this roadmap
-- [ ] Tag `v1.0.0` and update the CHANGELOG
+- [x] Tag `v1.0.0` and update the CHANGELOG
 
 **Done when:** v1.0.0 is tagged, CI is green on GitHub, and the app is in everyday use instead of the script.
+
+*Completed 2026-12-04 as v1.0.0, with 277 tests (221 Core, 56 App). Public at https://github.com/Simon245/file-mover (MIT). The release job attaches `FileMover.exe` to each version tag.*
 
 ---
 

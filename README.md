@@ -4,7 +4,7 @@ A Windows desktop app that consolidates video files. It finds videos in a folder
 that folder (bringing subtitles along), and can optionally send the leftover subfolders to the Recycle Bin.
 It always shows a preview first, never overwrites files, and can undo the last run.
 
-> **Status:** in development. See the [roadmap](docs/roadmap.md).
+> **Status:** v1.0.0, in everyday use. Download `FileMover.exe` from the [latest release](https://github.com/Simon245/file-mover/releases/latest), or build it yourself (below). See the [roadmap](docs/roadmap.md) for v2 plans.
 
 ## Get the app
 
