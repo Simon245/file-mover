@@ -87,9 +87,10 @@ Record the date, version and result of each run at the bottom.
 - [ ] **Large folder** (`-IncludeLargeFolder`): `Large Leftover` is listed separately with a warning, and starts unticked.
   - [ ] Leaving it unticked recycles the others, with no extra question.
   - [ ] Ticking it asks a second question, saying that Windows may delete it permanently without asking, and that Undo can't bring it back.
-  - [ ] **Leave them** recycles the others and keeps `Large Leftover`.
+  - [ ] The wording reads correctly for one folder ("If it is permanently deleted…").
+  - [ ] **Leave it** recycles the others and keeps `Large Leftover`.
   - [ ] **Cancel cleanup** changes nothing.
-  - [ ] **Yes, delete them** removes it. Check whether it went to the Recycle Bin or was deleted permanently.
+  - [ ] **Yes, delete it** removes it. Check whether it went to the Recycle Bin or was deleted permanently.
 - [ ] On a USB stick (if available), cleanup skips the folders: the Recycle Bin isn't available there.
 
 ## 8. Settings file

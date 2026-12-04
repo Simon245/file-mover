@@ -522,10 +522,38 @@ public sealed class MainViewModelTests : IDisposable
         var question = Assert.Single(_dialogs.Messages);
         Assert.Contains("over 1 GB", question.Message, StringComparison.Ordinal);
         Assert.Contains("permanently without asking", question.Message, StringComparison.Ordinal);
+        Assert.Contains("If it is permanently deleted, it can't be restored", question.Message, StringComparison.Ordinal);
         Assert.Contains("Undo can't bring it back", question.Message, StringComparison.Ordinal);
-        Assert.Equal("Leave them", question.Buttons[0]); // The safe choice is the default.
+        Assert.Equal(["Leave it", "Yes, delete it", "Cancel cleanup"], question.Buttons); // The safe choice is first, the default.
         Assert.Contains(question.Details!, d => d.StartsWith("Big", StringComparison.Ordinal));
         Assert.Empty(_bin.Recycled);
+    }
+
+    [Fact]
+    public async Task Cleanup_SeveralLargeFolders_WordedForSeveral()
+    {
+        AddLargeAndSmallLeftovers();
+        SparseFile.Create(_tree.PathOf(@"Big2\disc.iso"), CleanupFolder.LargeFolderBytes + 1);
+        await OpenAsync();
+        _dialogs.OnConfirmCleanup = cleanup =>
+        {
+            foreach (var folder in cleanup.LargeFolders)
+            {
+                folder.IsChecked = true;
+            }
+
+            return true;
+        };
+        _dialogs.Answer(2); // "Cancel cleanup"
+
+        await _vm.CleanUpCommand.ExecuteAsync(null);
+
+        var question = Assert.Single(_dialogs.Messages);
+        Assert.StartsWith("These folders are over 1 GB.", question.Message, StringComparison.Ordinal);
+        Assert.Contains("If they are permanently deleted, they can't be restored", question.Message, StringComparison.Ordinal);
+        Assert.Contains("Undo can't bring them back", question.Message, StringComparison.Ordinal);
+        Assert.Equal(["Leave them", "Yes, delete them", "Cancel cleanup"], question.Buttons);
+        Assert.Equal(2, question.Details!.Count);
     }
 
     [Fact]

@@ -160,7 +160,7 @@ entry *supersedes* it.
 - **Decision:** see FR-CLEAN-4.
   - A folder over **1 GB** is shown separately in the cleanup preview, and starts unticked.
   - If it is ticked, a second prompt explains that Windows may delete it permanently, without asking, and that neither the Recycle Bin nor Undo could bring it back.
-  - The default answer is **Leave them**. Only **Yes, delete them** lets File Mover try to recycle it, accepting that Windows may delete it permanently.
+  - The default answer is **Leave it** (or **Leave them** for several folders). Only **Yes, delete it** (or **them**) lets File Mover try to recycle it, accepting that Windows may delete it permanently.
   - Core enforces this as well: `CleanupExecutor` skips large folders unless it is told that the user confirmed (`largeFoldersConfirmed`).
 - **Why:**
   - Leftover folders are normally small, so this rarely comes up.

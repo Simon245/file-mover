@@ -147,7 +147,7 @@ Each "**AC:**" line is an acceptance criterion: a statement that must be true fo
     - Windows may delete it permanently, without asking.
     - A permanently deleted folder can't be restored from the Recycle Bin, and Undo can't bring it back.
 
-    The prompt offers **Leave them** (the default: large folders are skipped and the rest are recycled), **Yes, delete them**, or **Cancel cleanup**. If the user doesn't confirm, large folders are never touched.
+    The prompt offers **Leave it** (the default: large folders are skipped and the rest are recycled), **Yes, delete it**, or **Cancel cleanup**. With several large folders, the wording and buttons are plural ("Leave them", "Yes, delete them"). If the user doesn't confirm, large folders are never touched.
 - **FR-CLEAN-5** The root folder itself is never deleted.
 
 ### 3.9 Settings and logs (FR-SET)

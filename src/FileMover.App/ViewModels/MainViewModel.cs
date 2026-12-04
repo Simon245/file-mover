@@ -778,18 +778,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>D19: folders over 1 GB may be deleted permanently by Windows, so ask separately.</summary>
     private LargeFolderAnswer AskAboutLargeFolders(List<CleanupFolder> large)
     {
-        var those = large.Count == 1 ? "This folder is" : "These folders are";
-        var them = large.Count == 1 ? "it" : "them";
+        // Written out in full for one folder and for several, so the grammar is right in both.
+        var (message, leave, delete) = large.Count == 1
+            ? ("This folder is over 1 GB. That may be too big for the Recycle Bin, and if so Windows may delete it " +
+               "permanently without asking.\n\n" +
+               "If it is permanently deleted, it can't be restored from the Recycle Bin, and File Mover's Undo " +
+               "can't bring it back either.\n\n" +
+               "Do you want File Mover to delete it anyway? If not, it will be left alone and you can delete it yourself.",
+               "Leave it",
+               "Yes, delete it")
+            : ("These folders are over 1 GB. That may be too big for the Recycle Bin, and if so Windows may delete " +
+               "them permanently without asking.\n\n" +
+               "If they are permanently deleted, they can't be restored from the Recycle Bin, and File Mover's Undo " +
+               "can't bring them back either.\n\n" +
+               "Do you want File Mover to delete them anyway? If not, they will be left alone and you can delete " +
+               "them yourself.",
+               "Leave them",
+               "Yes, delete them");
         var answer = _dialogs.ShowMessage(new MessageRequest(
             "Large folders",
-            $"{those} over 1 GB. That may be too big for the Recycle Bin, and if so Windows may delete {them} " +
-            "permanently without asking.\n\n" +
-            $"If {them} are permanently deleted, {them} can't be restored from the Recycle Bin, and File Mover's " +
-            $"Undo can't bring {them} back either.\n\n" +
-            $"Do you want File Mover to delete {them} anyway? If not, {them} will be left alone and you can delete " +
-            $"{them} yourself.",
+            message,
             MessageKind.Warning,
-            ["Leave them", "Yes, delete them", "Cancel cleanup"],
+            [leave, delete, "Cancel cleanup"],
             large.Select(f => $"{f.RelativePath}  ({SizeFormat.Format(f.SizeBytes)})").ToList()));
         return answer switch
         {
