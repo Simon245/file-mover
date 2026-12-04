@@ -60,7 +60,12 @@ Record the date, version and result of each run at the bottom.
 - [ ] The summary lists counts, and the skipped items with reasons. **Open log** opens the log in a text editor.
 - [ ] Afterwards the preview is rescanned. Only the skipped, excluded and unticked items remain.
 - [ ] In Explorer, the moved videos and subtitles are in the test folder, and nothing was overwritten (`Clash.mkv` is still the original).
-- [ ] **Locked file:** open a video from a subfolder in a program that locks it (or copy a large one and start the move while it's copying). It is reported as "in use by another program", and the rest still move.
+- [ ] **Locked file:** lock a video in a subfolder by running this in a separate PowerShell window (change the path):
+  ```powershell
+  $lock = [IO.File]::Open("$env:USERPROFILE\Desktop\FileMoverTest\Show\Season 1\Show.S01E01.mkv", 'Open', 'Read', 'None')
+  ```
+  Then click **Move**. That file is reported as "in use by another program", and the rest still move. Afterwards, run `$lock.Close()` to release it.
+  - Note: a video that is just *playing* is usually **not** locked. Most players allow the file to be renamed or moved while they read it, and a move on the same drive doesn't touch the file's data, so the move succeeds and playback carries on. That's expected.
 - [ ] **Cancel:** with many files, Cancel stops after the current file, and the summary says what wasn't moved.
 - [ ] Closing the window during a move asks you to wait.
 
