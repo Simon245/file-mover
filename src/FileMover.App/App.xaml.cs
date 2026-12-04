@@ -31,7 +31,7 @@ public partial class App : Application
     {
         MessageBox.Show(
             MainWindow,
-            $"Something went wrong:\n\n{e.Exception.Message}\n\nFiles already moved are recorded and can be undone.",
+            $"Something went wrong:\n\n{e.Exception.Message}\n\nNo files were overwritten. If any were moved, they're recorded and Undo last run can put them back.",
             "File Mover",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
